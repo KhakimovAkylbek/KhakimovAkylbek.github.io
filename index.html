@@ -342,9 +342,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const touch=matchMedia('(hover:none)').matches;
 
 /* ---------- hero DOM (fallback + captions) ---------- */
-const HERO=[['chevrolet-bel-air-1955','01','Chevrolet Bel Air 1955'],['ferrari-sf90-visualization','01','Ferrari SF90'],['imanum-3d','01','IMANUM 3D'],['bmw-m5-cs','01','BMW M5 CS'],['kazakh-chess','01','Kazakh Chess'],['toyota-crown-majesta','01','Toyota Crown Majesta'],['gtr-r35','01','Nissan GT-R R35']];
+const HERO=[['gtr-r35','hero','Nissan GT-R R35'],['chevrolet-bel-air-1955','01','Chevrolet Bel Air 1955'],['ferrari-sf90-visualization','01','Ferrari SF90'],['imanum-3d','01','IMANUM 3D'],['bmw-m5-cs','01','BMW M5 CS'],['kazakh-chess','01','Kazakh Chess'],['toyota-crown-majesta','01','Toyota Crown Majesta']];
 const sl=$('#slides');
-sl.innerHTML=HERO.map(h=>`<div class="slide" style="background-image:url(${M}${h[0]}/${h[1]}.webp)"></div>`).join('');
+sl.innerHTML=HERO.map(h=>`<div class="slide" style="background-image:url(${M}${h[0]}/${h[1]}.webp)${h[1]==='hero'?';background-position:64% 40%':''}"></div>`).join('');
 let hi=0;const SLIDE_MS=6000;let slideT0=performance.now();
 function showSlide(){[...sl.children].forEach((s,i)=>s.classList.toggle('on',i===hi));$('#cap').textContent=HERO[hi][2];slideT0=performance.now()}
 showSlide();
