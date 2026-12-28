@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akylbek Hakimov — 3D Designer</title>
+<meta name="claude:search" content="Dark interactive portfolio website of a 3D designer, rendered with WebGL shaders: liquid mouse-trail distortion, chromatic aberration, dithered glowing background, noise transitions between car renders and pixel-dissolve reveals on a filterable project grid. Opens each of 38 projects in a full-screen viewer with images and videos. Similar to Unicorn Studio or Awwwards-style WebGL showcase sites, with RU/EN switch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;600;700&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--bg2:#141416;--line:#26262a;--fg:#f2f2ee;--mute:#8b8b90;--acc:#c8ff2e;--r:18px;--disp:'Unbounded',system-ui,sans-serif;--body:'Manrope',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.lock{overflow:hidden}
+a{color:inherit;text-decoration:none}
+img,video{display:block;max-width:100%}
+.wrap{width:min(1440px,100% - 48px);margin-inline:auto}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+main{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<style>
+header{position:fixed;inset:0 0 auto;z-index:40;transition:background .3s,backdrop-filter .3s;mix-blend-mode:normal}
+header.solid{background:rgba(10,10,11,.55);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{font:800 15px var(--disp);letter-spacing:.04em}
+.logo b{color:var(--acc)}
+.nav nav{display:flex;gap:28px;align-items:center;font-size:14px;color:#cfcfcb}
+.nav nav a{position:relative}
+.nav nav a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:var(--acc);transform:scaleX(0);transform-origin:right;transition:transform .4s}
+.nav nav a:hover::after{transform:scaleX(1);transform-origin:left}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.lang button{background:none;border:0;color:var(--mute);font:600 12px var(--body);padding:7px 12px;cursor:pointer}
+.lang button.on{background:var(--fg);color:var(--bg)}
+</style>
+<header id="hdr">
+  <div class="wrap nav">
+    <a href="#top" class="logo">HAKIMOV<b>.</b>CG</a>
+    <nav>
+      <a href="#work" data-i="nWork">Работы</a>
+      <a href="#about" data-i="nAbout">Обо мне</a>
+      <a href="#contact" data-i="nContact">Контакты</a>
+      <div class="lang"><button data-l="ru" class="on">RU</button><button data-l="en">EN</button></div>
+    </nav>
+  </div>
+</header>
+
+<main>
+<style>
+.hero{position:relative;height:100svh;min-height:640px;overflow:hidden}
+.hero .slides{position:absolute;inset:0}
+.hero .slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.4s}
+.hero .slide.on{opacity:1}
+.dh{display:none!important}
+.dh-hint{position:absolute;right:28px;top:96px;z-index:3;display:flex;align-items:center;gap:10px;font:500 11px 'JetBrains Mono',monospace;color:#8b8b90;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}.dh-hint i{width:38px;height:1px;background:linear-gradient(90deg,#8b8b90,transparent)}
+.dh-mode{position:absolute;right:24px;top:84px;z-index:3;display:flex;background:rgba(30,30,33,.7);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:4px}
+.dh-mode button{background:none;border:0;color:#8b8b90;font:600 14px var(--body);padding:9px 16px;border-radius:9px;cursor:pointer;min-height:38px}
+.dh-mode button.on{background:#2b2b2f;color:#fff}
+.dh-call{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px;transform:translate(-9999px,0);transition:opacity .3s;opacity:0}
+.dh-call.on{opacity:1}
+.dh-call i{position:absolute;left:-46px;top:16px;width:40px;height:1px;background:#fff;transform-origin:right;transform:rotate(25deg)}
+.dh-call i::before{content:"";position:absolute;left:-5px;top:-4px;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;background:#0a0a0c}
+.dh-call .hand{background:#fff;color:#111;font:700 22px/1 'Caveat',cursive;padding:4px 10px 6px}
+.dh-call .tag{border:1px solid #fff;color:#fff;font:500 11px 'JetBrains Mono',monospace;padding:3px 7px;letter-spacing:.04em;text-transform:uppercase}
+.dh-ruler{position:absolute;left:0;right:0;bottom:170px;height:90px;z-index:2;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.dh-ruler .track{position:absolute;left:0;top:0;height:100%;display:flex;will-change:transform}
+.dh-ruler .tk{width:64px;flex:none;position:relative;font:500 13px 'JetBrains Mono',monospace;color:#9a9aa0;text-align:left}
+.dh-ruler .tk::before{content:"";position:absolute;left:0;bottom:0;width:1px;height:16px;background:#7a7a80}
+.dh-ruler .tk::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#4a4a50 0 1px,transparent 1px 12.8px)}
+.dh-ruler .tk.on{color:#fff}.dh-ruler .tk.on::before{background:#fff;height:22px}
+.dh-bot{position:absolute;left:0;right:0;bottom:34px;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;pointer-events:none}
+.dh-bot button{pointer-events:auto}
+.dh-who{font-size:13px;color:#8b8b90;margin-bottom:10px}
+.dh-meta{display:flex;gap:14px;font:500 13px 'JetBrains Mono',monospace;color:#cfcfcb;flex-wrap:wrap}
+.dh-meta b{color:#fff;font-weight:500}
+.dh-title.morph{animation:morph .55s ease}
+@keyframes morph{0%{filter:blur(0);opacity:1}35%{filter:blur(14px);opacity:.35;transform:scaleX(1.04)}36%{filter:blur(14px)}100%{filter:blur(0);opacity:1;transform:none}}
+.dh-title{font:600 clamp(36px,4.8vw,76px)/1.02 var(--body);letter-spacing:-.04em;margin-top:10px;text-transform:none;max-width:62vw}
+.dh-r{display:flex;align-items:flex-end;gap:28px;max-width:520px}
+.dh-r p{color:#b9b9bd;font-size:15px;line-height:1.55;max-width:300px}
+.dh-nav{display:flex;gap:8px;flex:none}
+.dh-nav button{width:48px;height:48px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(30,30,33,.7);color:#fff;font-size:18px;cursor:pointer}
+.dh-nav button:hover{border-color:var(--acc);color:var(--acc)}
+@media (max-width:760px){.dh-r p{display:none}.dh-ruler{bottom:150px}.dh-mode{top:76px;right:16px}.dh-title{max-width:none}}
+
+.hero{touch-action:pan-y}
+.hero-in{pointer-events:none}
+.hero-in a{pointer-events:auto}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,11,.5) 0%,rgba(10,10,11,0) 28%,rgba(10,10,11,.1) 55%,rgba(10,10,11,.92) 100%),radial-gradient(ellipse 70% 60% at 15% 85%,rgba(10,10,11,.75),transparent 70%)}
+.hero-in{position:absolute;inset:auto 0 0;z-index:2;padding-bottom:56px}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:#d9d9d4;margin-bottom:22px}
+.kicker i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 16px var(--acc);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 2px var(--acc)}}
+h1{font:800 clamp(46px,9vw,150px)/.9 var(--disp);letter-spacing:-.04em;text-transform:uppercase}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.04em}
+h1 .ch{display:inline-block;transform:translateY(110%) rotate(8deg);transition:transform 1.1s cubic-bezier(.16,1,.3,1)}
+body.ready h1 .ch{transform:none}
+h1 em{font-style:normal;color:var(--acc)}
+.hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:34px;flex-wrap:wrap}
+.hero-row p{max-width:460px;color:#d4d4cf;font-size:17px}
+.stats{display:flex;gap:40px}
+.stats div{font:600 clamp(26px,3vw,40px)/1 var(--disp)}
+.stats small{display:block;font:500 12px var(--body);color:var(--mute);margin-top:8px}
+.slide-cap{position:absolute;right:24px;top:96px;z-index:2;font-size:12px;color:#d4d4cf;display:flex;gap:10px;align-items:center}
+.slide-cap .bar{width:60px;height:2px;background:rgba(255,255,255,.2);overflow:hidden}
+.slide-cap .bar i{display:block;height:100%;background:var(--acc);width:0}
+.scroll-hint{position:absolute;left:50%;bottom:18px;z-index:2;width:1px;height:40px;background:linear-gradient(var(--acc),transparent);animation:drop 2s infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+</style>
+<section class="hero" id="top">
+  <div class="slides" id="slides"></div>
+  <div class="slide-cap"><span id="cap"></span><span class="bar"><i id="capbar"></i></span></div>
+  <div class="dh" id="dh">
+    <div class="dh-hint" id="dhHint"><span>move cursor</span><i></i></div>
+    <div class="dh-bot wrap">
+      <div class="dh-l"><div class="dh-who">Akylbek Hakimov — 3D designer</div><div class="dh-meta"><b id="dhIdx">01 / 40</b><span id="dhCat"></span><span id="dhCode"></span><span id="dhCnt"></span></div><h1 class="dh-title" id="dhTitle"></h1></div>
+      <div class="dh-r"><p id="dhDesc"></p><div class="dh-nav"><button id="dhPrev" aria-label="Предыдущий">←</button><button id="dhNext" aria-label="Следующий">→</button></div></div>
+    </div>
+  </div>
+  <div class="hero-in wrap old">
+    <div class="kicker"><i></i><span data-i="kick">3D‑дизайнер · Алматы</span></div>
+    <h1 id="h1"><span class="ln">Akylbek</span><span class="ln">Hakimov<em>.</em></span></h1>
+    <div class="hero-row">
+      <p data-i="heroP">Автомобильная CGI‑визуализация, 3D‑иллюстрации для финтеха, моушн и брендинг. Делаю картинку, которая продаёт продукт.</p>
+      <div class="stats">
+        <div>10<small data-i="sYears">лет в 3D</small></div>
+        <div id="sProj">38<small data-i="sProj">проектов</small></div>
+        <div id="sMed">362<small data-i="sMedia">рендеров и видео</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint"></div>
+</section>
+
+<style>
+.ribbon{display:none!important;position:relative;height:clamp(300px,48vh,520px);margin:40px 0 0;cursor:none;user-select:none}
+.ribbon .fb{display:flex;gap:20px;height:100%;padding:6% 0;overflow:hidden}
+.ribbon .fb img{height:100%;width:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px;flex:none;animation:rb 60s linear infinite}
+@keyframes rb{to{transform:translateX(-200%)}}
+body.gl .ribbon .fb{visibility:hidden}
+.rb-hint{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center;white-space:nowrap}
+.rb-hint i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+@media (hover:none){.ribbon{cursor:auto}}
+</style>
+<section class="ribbon" id="ribbon" aria-label="Галерея работ">
+  <div class="fb" id="rbfb"></div>
+  <div class="rb-hint"><i></i><span data-i="rbHint">Проведи курсором — растр проявит цвет</span></div>
+</section>
+
+<style>
+#work{padding:80px 0 110px}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:36px;flex-wrap:wrap}
+h2{font:600 clamp(32px,4.2vw,60px)/1 var(--disp);letter-spacing:-.03em}
+h2 sup{font-size:.35em;color:var(--acc);vertical-align:top;margin-left:6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{background:rgba(20,20,22,.6);backdrop-filter:blur(8px);color:#d6d6d1;border:1px solid var(--line);border-radius:99px;padding:10px 18px;font:500 14px var(--body);cursor:pointer;transition:.25s;min-height:44px}
+.filters button:hover{border-color:#5a5a60}
+.filters button.on{background:var(--acc);border-color:var(--acc);color:#0a0a0b}
+.filters button span{opacity:.55;margin-left:6px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.card{position:relative;aspect-ratio:4/3.4;border-radius:12px;overflow:hidden;background:var(--bg2);cursor:pointer;isolation:isolate}
+
+.card img,.card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+.card img{transition:transform .5s cubic-bezier(.16,1,.3,1)}.card:hover img{transform:scale(1.04)}
+.card video{opacity:0;transition:opacity .3s}.card.playing video{opacity:1}
+.card .meta{position:absolute;inset:auto 0 0;padding:12px 12px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent);z-index:2;transform:translateY(8px);opacity:.92;transition:transform .5s cubic-bezier(.16,1,.3,1),opacity .5s}
+.card:hover .meta{transform:none;opacity:1}
+.card h3{font:600 13px/1.2 var(--disp);letter-spacing:-.01em}
+.card .tags{font-size:11px;color:#cfcfcb;margin-top:3px}
+.card .n{flex:none;font-size:11px;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:2px 8px}
+.card .vid{position:absolute;top:10px;left:10px;z-index:2;font-size:10px;background:rgba(0,0,0,.5);padding:5px 9px;border-radius:99px;backdrop-filter:blur(8px)}
+.card.hide{display:none}
+.card .live{display:flex;gap:7px;align-items:center;background:rgba(200,255,46,.14);color:var(--acc);border:1px solid rgba(200,255,46,.35)}
+.card .live b{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:pulse 1.6s infinite}
+</style>
+<section id="work">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2><span data-i="works">Работы</span><sup id="cnt"></sup></h2>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<style>
+.about{padding:110px 0;border-top:1px solid rgba(255,255,255,.06)}
+.about-g{display:block;max-width:980px}
+.lead{font:400 clamp(22px,2.3vw,32px)/1.35 var(--disp);letter-spacing:-.015em}
+.lead em{font-style:normal;color:var(--acc)}
+.lead .w{opacity:.18;transition:opacity .4s}
+.lead .w.on{opacity:1}
+.exp{list-style:none;border-top:1px solid var(--line)}
+.exp li{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:22px 0;border-bottom:1px solid var(--line);transition:padding .4s}
+.exp li:hover{padding-left:12px}
+.exp b{font:600 17px var(--disp);display:block}
+.exp span{color:var(--mute);font-size:14px}
+.exp time{color:var(--mute);font-size:14px;padding-top:2px}
+.skills{display:flex;flex-wrap:wrap;gap:8px;margin-top:36px}
+.skills span{border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:14px;color:#d6d6d1;background:rgba(20,20,22,.5);backdrop-filter:blur(6px)}
+</style>
+<section class="about" id="about">
+  <div class="wrap about-g">
+    <div>
+      <p class="lead" id="lead" data-i="lead">С 2016 года занимаюсь 3D. Собираю <em>фотореалистичные</em> автомобильные рендеры, яркие 3D‑иллюстрации и анимации для банков, сервисов и брендов — от идеи до финального кадра.</p>
+      <div class="skills">
+        <span>3ds Max</span><span>KeyShot</span><span>Verge3D</span><span>three.js</span>
+        <span data-i="sk1">Автомобильная CGI</span><span data-i="sk2">3D‑иллюстрация</span><span data-i="sk3">Моушн‑дизайн</span><span data-i="sk4">Продуктовая визуализация</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.contact{padding:160px 0 60px;text-align:center}
+
+.matname{display:none;margin-top:18px;font-size:13px;color:var(--mute)}.matname b{color:var(--acc);font-weight:600}
+
+.contact h2{font-size:clamp(44px,8vw,130px);text-transform:uppercase;line-height:.92;letter-spacing:-.045em}
+.contact p{color:var(--mute);margin:24px auto 40px;max-width:520px}
+.btn{position:relative;display:inline-flex;align-items:center;gap:12px;background:var(--acc);color:#0a0a0b;font:600 16px var(--body);padding:20px 34px;border-radius:99px;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:960px;margin:44px auto 0;text-align:left}
+.ct{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:rgba(20,20,22,.6);display:flex;flex-direction:column;gap:6px;position:relative}
+.ct small{color:var(--mute);font-size:12px}
+.ct a{font:600 15px var(--body);overflow-wrap:anywhere}
+.ct a:hover{color:var(--acc)}
+.cp{align-self:flex-start;background:none;border:1px solid var(--line);color:#cfcfcb;border-radius:99px;padding:6px 12px;font:500 12px var(--body);cursor:pointer;min-height:32px}
+.cp:hover{border-color:var(--acc);color:var(--acc)}
+@media (max-width:760px){.cts{grid-template-columns:1fr}}
+footer{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;padding:90px 0 32px;flex-wrap:wrap;gap:12px}
+</style>
+<section class="contact" id="contact">
+  <div class="wrap">
+    <h2 data-i="cH" id="glassH">Давайте<br>сделаем&nbsp;3D</h2>
+    <div class="matname" id="matName"></div>
+    <p data-i="cP">Открыт к проектам: визуализация авто и продуктов, 3D‑иллюстрации, анимация для рекламы и приложений.</p>
+    <div class="cta"><a class="btn" id="mag" href="https://t.me/hakimovCG" target="_blank" rel="noopener">Telegram @hakimovCG ↗</a></div>
+    <div class="cts">
+      <div class="ct"><small data-i="cMail">Почта</small><a href="mailto:hakimov.akylbek@gmail.com">hakimov.akylbek@gmail.com</a><button class="cp" data-c="hakimov.akylbek@gmail.com" data-i="copy">Копировать</button></div>
+      <div class="ct"><small data-i="cPhone">Телефон</small><a href="tel:+77478899042">+7 747 889 90 42</a><button class="cp" data-c="+77478899042" data-i="copy">Копировать</button></div>
+      <div class="ct"><small>Behance</small><a href="https://www.behance.net/hakimov_cg" target="_blank" rel="noopener">behance.net/hakimov_cg ↗</a></div>
+    </div>
+    <footer><span>© 2026 Akylbek Hakimov</span><span data-i="foot">3D · CGI · Motion</span></footer>
+  </div>
+</section>
+</main>
+
+<style>
+.pv{position:fixed;inset:0;z-index:60;background:rgba(6,6,7,.97);overflow-y:auto;overscroll-behavior:contain;clip-path:inset(100% 0 0 0);transition:clip-path .7s cubic-bezier(.76,0,.24,1);visibility:hidden}
+.pv.open{clip-path:inset(0 0 0 0);visibility:visible}
+.pv-top{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 24px;background:linear-gradient(180deg,rgba(6,6,7,.95),rgba(6,6,7,0))}
+.pv-top h3{font:600 clamp(18px,2vw,28px) var(--disp);letter-spacing:-.02em}
+.pv-top .tags{color:var(--mute);font-size:13px;margin-top:4px}
+.pv-act{display:flex;gap:8px;flex:none}
+.ib{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(20,20,22,.8);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:18px;transition:.2s}
+.ib:hover{border-color:var(--acc);color:var(--acc)}
+.pill{height:46px;padding:0 18px;border-radius:99px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:8px;font-size:14px;background:rgba(20,20,22,.8)}
+.pill:hover{border-color:var(--acc);color:var(--acc)}
+.pv-body{width:min(1400px,100% - 32px);margin:8px auto 0;display:flex;flex-direction:column;gap:10px}
+.pv-body figure{background:var(--bg2);border-radius:12px;overflow:hidden;opacity:0;transform:translateY(40px) scale(.98);transition:opacity .8s,transform 1s cubic-bezier(.16,1,.3,1)}
+.pv-body figure.in{opacity:1;transform:none}
+.pv-body img,.pv-body video{width:100%;height:auto}
+.live-desc{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 4px 8px;color:#cfcfcb;max-width:900px}
+.emb{height:calc(100svh - 170px);min-height:480px;width:100%}
+.emb>a{display:grid;place-items:center;height:100%;border:1px dashed var(--line);border-radius:12px;color:var(--acc)}
+.pv-body figure.narrow{max-width:760px;margin-inline:auto;width:100%}
+.pv-next{width:min(1400px,100% - 32px);margin:60px auto 80px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:32px;gap:16px;cursor:pointer}
+.pv-next small{color:var(--mute);font-size:13px}
+.pv-next b{display:block;font:600 clamp(22px,3vw,44px) var(--disp);letter-spacing:-.02em;margin-top:6px}
+.pv-next:hover b{color:var(--acc)}
+</style>
+<div class="pv" id="pv" aria-hidden="true" data-lenis-prevent>
+  <div class="pv-top">
+    <div><h3 id="pvT"></h3><div class="tags" id="pvC"></div></div>
+    <div class="pv-act">
+      <a class="pill" id="pvL" target="_blank" rel="noopener"><span class="t">Behance</span> ↗</a>
+      <button class="ib" id="pvP" aria-label="prev">←</button>
+      <button class="ib" id="pvN" aria-label="next">→</button>
+      <button class="ib" id="pvX" aria-label="close">✕</button>
+    </div>
+  </div>
+  <div class="pv-body" id="pvB"></div>
+  <div class="pv-next" id="pvNext"><div><small data-i="next">Следующий проект</small><b id="pvNT"></b></div><span class="ib">→</span></div>
+</div>
+
+<style>
+.cur{position:fixed;left:0;top:0;z-index:80;pointer-events:none;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--acc);mix-blend-mode:difference;transition:width .35s cubic-bezier(.16,1,.3,1),height .35s cubic-bezier(.16,1,.3,1),margin .35s cubic-bezier(.16,1,.3,1),background .3s;display:grid;place-items:center;font:600 12px var(--body);color:#0a0a0b}
+.cur span{opacity:0;transition:opacity .2s}
+.cur.big{width:96px;height:96px;margin:-48px 0 0 -48px;mix-blend-mode:normal}
+.cur.big span{opacity:1}
+body.gl:not(.lock) .cur{width:2px;height:2px;margin:-1px 0 0 -1px;background:none;mix-blend-mode:normal}
+body.gl:not(.lock) .cur span{position:absolute;left:1px;top:1px;transform:translate(-50%,-50%) scale(.8);white-space:nowrap;color:#fff;font-size:13px;line-height:1;text-shadow:0 1px 8px rgba(0,0,0,.7);transition:opacity .25s,transform .35s}
+body.gl:not(.lock) .cur.big span{transform:translate(-50%,-50%) scale(1)}
+body.gl:not(.lock) .cur.big{width:2px;height:2px;margin:-1px 0 0 -1px}
+@media (hover:hover) and (pointer:fine){body.gl:not(.lock):not(.ongrid),body.gl:not(.lock):not(.ongrid) *{cursor:none!important}}
+body.ongrid .cur{opacity:0}
+@media (hover:none){.cur{display:none}.card{cursor:pointer}}
+@media (max-width:1240px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:980px){
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .about-g{grid-template-columns:1fr;gap:40px}
+  .nav nav a{display:none}
+}
+@media (max-width:600px){
+  .wrap{width:calc(100% - 32px)}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stats{gap:24px}
+  .about{padding:80px 0}
+  .exp li{grid-template-columns:1fr;gap:4px}
+  .pill .t{display:none}
+  .hero::after{background:linear-gradient(180deg,rgba(10,10,11,.5) 0%,rgba(10,10,11,0) 25%,rgba(10,10,11,.55) 50%,rgba(10,10,11,.95) 92%)}
+}
+</style>
+<div class="cur" id="cur"><span data-i="open">Смотреть</span></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/lenis.min.js"></script>
+<script>
+{
+const P=[{"s":"lets-exchange","t":"LetsExchange","c":["web","brand"],"l":"https://www.behance.net/gallery/142572741/Lets-Exchange","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1111],["04",0,1920,1080],["05",0,1920,1080],["06",0,1920,1080],["07",0,1920,1080],["08",0,1920,1119],["09",0,1920,1090],["10",0,1920,1080],["11",0,1920,1080],["12",0,1920,2349],["13",0,1920,1080],["14",0,1920,1947]]},{"s":"just-fot-fun","t":"Just for fun","c":["3d"],"l":"https://www.behance.net/gallery/251226541/Just-fot-fun","cv":"01","cvv":true,"i":[["01",1,1080,1350],["02",1,1080,1350],["03",1,1080,1350],["04",1,1080,1350]]},{"s":"rick-morty-cards","t":"Rick and Morty карты","c":["web","3d"],"l":"https://www.behance.net/gallery/226693153/Rick-and-Morty-karty","cv":"01","cvv":false,"i":[["01",0,1920,3813]]},{"s":"cubick","t":"Cubick","c":["3d"],"l":"https://www.behance.net/gallery/226982219/Cubick","cv":"01","cvv":false,"i":[["01",0,1920,1920],["02",1,1080,1080],["03",0,1920,1920],["04",1,888,1920],["05",1,1080,1080]]},{"s":"compliance-control","t":"Compliance control","c":["web","3d"],"l":"https://www.behance.net/gallery/226692781/Compliance-control","cv":"02","cvv":true,"i":[["01",0,1920,4536],["02",1,1024,526]]},{"s":"araldy-saqta","t":"Araldy Saqta","c":["web","3d"],"l":"https://www.behance.net/gallery/226693467/Araldy-Saqta","cv":"01","cvv":false,"i":[["01",0,1440,4840],["02",0,1440,4846]]},{"s":"freedom-currency","t":"Валюта Freedom","c":["web","3d"],"l":"https://www.behance.net/gallery/226693323/valjuta-Freedom","cv":"01","cvv":false,"i":[["01",0,1440,11087]]},{"s":"digital-mortgage","t":"Цифровая ипотека","c":["web","3d"],"l":"https://www.behance.net/gallery/226691057/cifrovaja-ipoteka","cv":"03","cvv":true,"i":[["01",0,1920,3733],["02",0,1920,3733],["03",1,1080,1470]]},{"s":"refinancing","t":"Рефинансирование","c":["web","3d"],"l":"https://www.behance.net/gallery/226692299/refinansirovanie","cv":"03","cvv":true,"i":[["01",0,1920,3572],["02",0,1920,3572],["03",1,1152,1080]]},{"s":"20-mln","t":"20 млн","c":["web","3d"],"l":"https://www.behance.net/gallery/226691987/20-mln","cv":"01","cvv":false,"i":[["01",0,1920,3319],["02",0,1920,3319]]},{"s":"dc-cards","t":"DC карты","c":["web","3d"],"l":"https://www.behance.net/gallery/226693047/DC-karty","cv":"01","cvv":false,"i":[["01",0,1920,3813]]},{"s":"car-configurator","t":"Авто‑конфигуратор — 9 машин","c":["three","car"],"l":"car/index.html","cv":"cover","cvv":false,"i":[],"live":1,"d":{"ru":"Конфигуратор на three.js: 9 машин (Evo VIII, Supra RZ, Civic Type R, Impreza S204, RS2 Avant, Chevelle SS, GS350 F Sport, C63 AMG, Skyline R34) — цвет, бамперы, спойлер, капот, диски, стэнс, тонировка, наклейки и итоговая цена. Крути машину мышкой.","en":"A three.js configurator with 9 cars (Evo VIII, Supra RZ, Civic Type R, Impreza S204, RS2 Avant, Chevelle SS, GS350 F Sport, C63 AMG, Skyline R34): paint, bumpers, spoiler, hood, wheels, stance, tint, decals and live price. Drag to orbit."}},{"s":"top-kazakh-things","t":"Top Kazakh things","c":["brand"],"l":"https://www.behance.net/gallery/121762653/Top-Kazakh-things","cv":"01","cvv":false,"i":[["01",0,1920,1079],["02",0,1920,1920],["03",0,1920,1920],["04",0,1920,1920],["05",0,1920,1920],["06",0,1920,1920],["07",0,1920,1920],["08",0,1920,1920],["09",0,1920,1920]]},{"s":"audi-rs6","t":"Audi RS6","c":["car"],"l":"https://www.behance.net/gallery/92083667/Audi-RS6","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,651],["03",0,1920,651],["04",0,1920,650],["05",0,1920,650],["06",0,1920,650],["07",0,1920,651]]},{"s":"kazakh-chess","t":"Kazakh Chess","c":["3d"],"l":"https://www.behance.net/gallery/126523851/Kazakh-Chess","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,533],["03",0,1920,533],["04",0,1400,1400],["05",0,1400,1400],["06",0,1440,1440],["07",0,1400,1400],["08",0,1400,1400],["09",0,1920,1080],["10",0,1920,893],["11",0,1920,893],["12",0,1920,1600]]},{"s":"easy-go","t":"Easy GO","c":["brand","3d"],"l":"https://www.behance.net/gallery/132249737/Easy-GO","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1080],["04",0,1920,1078],["05",0,1400,1620],["06",0,1400,1620],["07",0,1398,1394],["08",0,1400,1400],["09",0,1920,1253]]},{"s":"datsun","t":"Datsun","c":["car"],"l":"https://www.behance.net/gallery/71563583/DATSUN","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1080],["04",0,1920,1080],["05",0,1920,1080]]},{"s":"telecom-website","t":"Telecom Website","c":["web"],"l":"https://www.behance.net/gallery/124425139/Telecom-Website","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,2667],["03",0,1400,800],["04",0,1400,800],["05",0,1400,1600],["07",0,1920,7344],["08",0,1920,1067],["09",0,1920,2667],["10",0,1920,1067],["11",0,1920,2667],["12",0,1920,1067],["13",0,1400,1600]]},{"s":"bank-services","t":"Банковские услуги","c":["3d","web"],"l":"https://www.behance.net/gallery/226982341/bankovskie-uslugi","cv":"02","cvv":true,"i":[["01",0,1920,3798],["02",1,888,1920],["03",1,942,1920],["04",1,888,1920],["05",1,888,1920],["06",1,888,1920],["07",1,888,1920],["08",1,888,1920]]},{"s":"telecom","t":"Telecom","c":["3d","brand"],"l":"https://www.behance.net/gallery/121710673/Telecom","cv":"01","cvv":false,"i":[["01",0,1920,1067],["02",0,1920,1080],["03",0,1920,1067],["04",0,1920,1067],["05",0,1920,2507],["06",0,1920,1440],["07",0,1920,2507],["08",0,1920,1067],["09",0,1920,1067],["10",0,1920,2507],["11",0,1920,1200],["12",0,1920,1200],["13",0,1920,1200],["14",0,1920,1200],["15",0,1920,1200],["16",0,1920,1440],["17",0,1920,1200],["18",0,1920,1067],["19",0,1920,1080],["20",0,1920,1080],["21",0,1920,1080]]},{"s":"aitu-super-app","t":"aitu super app","c":["3d","web"],"l":"https://www.behance.net/gallery/135107457/aitu-super-app","cv":"01","cvv":false,"i":[["01",0,1920,1081],["02",0,1920,1079],["03",0,1920,1079],["04",0,1920,1079],["05",0,1920,1079],["06",0,1920,1079],["07",0,1920,1081],["08",0,1920,1079],["09",0,1920,1079],["10",0,1920,1079],["11",0,1920,1079],["12",0,1920,1079]]},{"s":"chevrolet-bel-air-1955","t":"Chevrolet Bel Air 1955","c":["car"],"l":"https://www.behance.net/gallery/233438535/Chevrolet-Bel-AIr-1955-s","cv":"01","cvv":false,"i":[["01",0,1920,1079],["02",0,1920,1079],["03",0,1920,1079],["04",0,1920,1079],["05",0,1920,1079],["06",0,1920,1079],["07",0,1920,1079],["08",0,1920,1080],["09",0,1920,1080],["10",0,1920,1080],["11",0,1920,1080],["12",0,1920,1080],["13",0,1920,1080],["14",0,1920,1080],["15",0,1920,1080],["16",0,1920,1080],["17",0,1920,1080],["18",0,1920,1080],["19",0,1920,1080],["20",0,1920,1080],["21",0,1920,1080],["22",0,1920,1080],["23",0,1920,1080]]},{"s":"sajda-store","t":"Sajda Store","c":["brand"],"l":"https://www.behance.net/gallery/121706973/Sajda-Store","cv":"03","cvv":false,"i":[["01",0,1600,889],["02",0,1600,889],["03",0,1600,1000],["04",0,1600,1200],["05",0,1400,1600],["07",0,1920,1067],["08",0,1400,1600],["09",0,1400,1600],["10",0,1600,1000],["11",0,1600,1000],["12",0,1600,889],["13",0,1600,1200],["14",0,1600,889],["15",0,1400,800],["16",0,1400,800],["17",0,1400,1600],["19",0,1600,889],["20",0,1400,800],["21",0,1400,800],["22",0,1400,1600]]},{"s":"supra-a90","t":"Toyota Supra A90","c":["car"],"l":"https://www.behance.net/gallery/89595987/Supra-A90","cv":"01","cvv":false,"i":[["01",0,1920,1198],["02",0,1920,1080],["03",0,1920,1080],["04",0,1920,1080],["05",0,1920,1080],["06",0,1920,1080],["07",0,1920,1080]]},{"s":"cubick-2","t":"Cubick 2","c":["3d"],"l":"https://www.behance.net/gallery/226982879/Cubick-2","cv":"01","cvv":false,"i":[["01",0,1920,1282],["02",1,1280,854]]},{"s":"chiron","t":"Chiron","c":["car"],"l":"https://www.behance.net/gallery/89596043/Chiron","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1081],["03",0,1920,1081],["04",0,1920,1081],["05",0,1920,1080]]},{"s":"bugatti-chiron","t":"Bugatti Chiron","c":["car"],"l":"https://www.behance.net/gallery/122348963/Bugatti-Chiron","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1080],["04",1,1280,720],["05",0,1920,1080],["06",0,1920,1080]]},{"s":"imanum-3d","t":"IMANUM 3D","c":["3d"],"l":"https://www.behance.net/gallery/244242349/IMANUM-3D","cv":"01","cvv":false,"i":[["01",0,1920,1396],["02",1,1280,836],["03",0,1920,1396],["04",1,1280,720],["05",0,1920,1396],["06",0,1920,1396]]},{"s":"aorus-gtx-1080-ti","t":"AORUS GTX 1080 Ti","c":["3d"],"l":"https://www.behance.net/gallery/78733543/AORUS-GTX-1080-Ti","cv":"01","cvv":false,"i":[["01",0,1920,1280]]},{"s":"inv-process","t":"INV PROCESS — анимация в three.js","c":["three","3d"],"l":"https://claude.ai/artifact/7J3rE5aG8967UrZXgR7BVW","cv":"cover","cvv":false,"i":[],"live":1,"d":{"ru":"Мои анимации Imanum и Кубик, перенесённые из 3ds Max в three.js и проигрываемые в реальном времени: металлические платформы, монеты, свет и материалы как на рендере.","en":"My Imanum and Cube animations moved from 3ds Max into three.js and played back in real time — metal platforms, coins, lighting and materials matching the render."}},{"s":"qajy-guide","t":"Qajy Guide","c":["3d"],"l":"https://www.behance.net/gallery/204566929/Qajy-Guide","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1080],["04",0,1400,1620],["05",0,1400,1620],["06",0,1400,1620],["07",0,1400,1620],["08",0,1400,1620],["09",0,1400,1620],["10",0,1400,1620],["11",0,1400,1620],["12",0,1400,1620],["13",0,1400,1620],["14",0,1920,1453],["15",0,1920,1080]]},{"s":"toyota-crown-majesta","t":"Toyota Crown Majesta","c":["car"],"l":"https://www.behance.net/gallery/244104559/Toyota-Crown-Majesta","cv":"01","cvv":false,"i":[["01",0,1920,1081],["02",0,1920,1081],["03",0,1920,1081],["04",0,1920,1081],["05",0,1920,1081],["06",0,1920,1081],["07",0,1920,1080],["08",0,1920,1080],["09",0,1920,1080],["10",0,1920,1080],["11",0,1920,1080],["12",0,1920,1080],["13",0,1920,1080],["14",0,1920,1080],["15",0,1920,1080],["16",0,1920,1080]]},{"s":"gtr-r35","t":"Nissan GT-R R35","c":["car"],"l":"https://www.behance.net/gallery/184375575/GTR-R35","cv":"01","cvv":false,"i":[["01",0,1920,1306],["02",0,1920,307],["03",0,1920,1079],["04",0,1920,1079],["05",0,1920,1079],["06",0,1920,1079],["07",0,1920,1306],["08",0,1920,1306],["09",0,1920,1306],["10",0,1920,1306],["11",0,1920,1306],["12",0,1920,1080],["13",0,1920,1080],["14",0,1920,1080],["15",0,1920,1080],["16",0,1920,307]]},{"s":"bmw-m5-cs","t":"BMW M5 CS","c":["car"],"l":"https://www.behance.net/gallery/221110389/BMW-M5-CS","cv":"01","cvv":false,"i":[["01",0,1920,1081],["02",0,1920,1081],["03",0,1920,1081],["04",0,1920,1081],["05",0,1920,1081],["06",0,1920,1081],["07",0,1920,1081],["08",0,1920,1081],["09",0,1920,1081],["10",0,1920,1081],["11",0,1920,1081],["12",0,1920,1081]]},{"s":"ferrari-sf90-visualization","t":"Ferrari SF90","c":["car"],"l":"https://www.behance.net/gallery/176025277/Ferrari-SF90-Visualization","cv":"01","cvv":false,"i":[["01",0,1920,1081],["02",0,1920,1081],["03",0,1920,1081],["04",0,1920,1081],["05",0,1920,1081],["06",0,1920,1081],["07",0,1920,1081],["08",0,1920,1081],["09",0,1920,1081],["10",0,1920,1081],["11",0,1920,1081],["12",0,1920,1081],["13",0,1920,1081],["14",0,1920,1081],["15",0,1920,1081]]},{"s":"feel","t":"Feel","c":["web","brand"],"l":"https://www.behance.net/gallery/121706355/Feel","cv":"01","cvv":false,"i":[["01",0,1920,1200],["02",0,1920,1067],["03",0,1920,2453],["04",0,1920,1200],["05",0,1920,1083],["06",0,1920,1067],["07",0,1920,1067],["08",0,1920,2453],["09",0,1920,1200]]},{"s":"egov-rebranding-and-redesign","t":"eGov — ребрендинг и редизайн","c":["brand","3d"],"l":"https://www.behance.net/gallery/209716719/eGov-Rebranding-Redesign","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1080],["04",0,1920,747],["05",0,1920,1080],["06",0,1920,1080],["07",0,1920,1080],["08",0,1920,1080],["09",0,1400,1621],["11",0,1920,1080],["12",0,1920,1080],["13",0,1920,1080],["14",0,1920,1080],["15",0,1920,1080],["16",0,1920,1081],["17",0,1920,1081],["18",0,1920,1080],["19",0,1920,1080],["20",0,1920,1080],["21",0,1920,1440],["22",0,1920,1080]]},{"s":"tayyab","t":"Tayyab","c":["brand"],"l":"https://www.behance.net/gallery/182894549/Tayyab","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1920,1080],["03",0,1920,1080],["04",0,1400,1620],["06",0,1400,1620],["08",0,1920,1080],["09",0,1400,1620],["10",0,1400,1620],["12",0,1400,1620],["14",0,1920,1080],["15",0,1400,1620],["17",0,1400,1620],["19",0,1400,1620],["21",0,1920,1080],["22",0,1400,1620],["24",0,1400,1620],["25",0,1400,1620],["26",0,1400,1620],["28",0,1400,1620],["30",0,1920,1080]]},{"s":"tez","t":"Tez","c":["brand"],"l":"https://www.behance.net/gallery/149573433/Tez","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1400,1620],["03",0,1400,1620],["04",0,1400,1620],["05",0,1400,1620],["06",0,1920,1080],["07",0,1920,1080],["08",0,1920,1080],["09",0,1920,1080],["10",0,1920,1080],["11",0,1920,1080],["12",0,1920,1080],["13",0,1920,1080],["14",0,1920,1080],["15",0,1920,1080],["16",0,1400,2560],["17",0,1400,2560],["18",0,1920,1080],["19",0,1920,1080],["20",0,1920,1080],["21",0,1920,1080],["22",0,1920,1080],["23",0,1920,1080],["24",0,1920,1080]]},{"s":"revolt","t":"ReVolt","c":["3d","brand"],"l":"https://www.behance.net/gallery/185260083/ReVolt","cv":"01","cvv":false,"i":[["01",0,1920,1080],["02",0,1400,1620],["03",0,1400,1620],["04",0,1400,1620],["05",0,1400,1620],["06",0,1920,1080],["07",0,1920,1080],["08",0,1400,1620],["09",0,1920,1080],["10",0,1920,1080],["11",0,1920,1080]]}];
+const M='media/';
+const T={
+ ru:{nWork:'Работы',nAbout:'Обо мне',nContact:'Контакты',kick:'3D‑дизайнер · Алматы',heroP:'Автомобильная CGI‑визуализация, 3D‑иллюстрации для финтеха, моушн и брендинг. Делаю картинку, которая продаёт продукт.',sYears:'лет в 3D',sProj:'проектов',sMedia:'рендеров и видео',works:'Работы',lead:'С 2016 года занимаюсь 3D. Собираю <em>фотореалистичные</em> автомобильные рендеры, яркие 3D‑иллюстрации и анимации для банков, сервисов и брендов — от идеи до финального кадра.',sk1:'Автомобильная CGI',sk2:'3D‑иллюстрация',sk3:'Моушн‑дизайн',sk4:'Продуктовая визуализация',t1:'окт 2026 — сейчас',r1:'3D‑дизайнер',r2:'Senior 3D Artist',t3:'2016 — сейчас',f:'Фриланс',r3:'CGI, 3D‑иллюстрации, брендинг — Behance, Upwork',cH:'Давайте<br>сделаем&nbsp;3D',cP:'Открыт к проектам: визуализация авто и продуктов, 3D‑иллюстрации, анимация для рекламы и приложений.',foot:'3D · CGI · Motion',next:'Следующий проект',open:'Смотреть',cMail:'Почта',cPhone:'Телефон',copy:'Копировать',copied:'Скопировано',rbHint:'Проведи курсором — растр проявит цвет',live:'Live 3D',liveOpen:'Открыть отдельно ↗',three:'Three.js',
+  all:'Все',car:'Авто CGI','3d':'3D и моушн',brand:'Брендинг',web:'UI / Web',items:'фото',video:'видео'},
+ en:{nWork:'Work',nAbout:'About',nContact:'Contact',kick:'3D Designer · Almaty',heroP:'Automotive CGI, 3D illustration for fintech, motion and branding. Images that sell the product.',sYears:'years in 3D',sProj:'projects',sMedia:'renders & videos',works:'Work',lead:'Doing 3D since 2016. I create <em>photoreal</em> car renders, bold 3D illustrations and animations for banks, apps and brands — from idea to final frame.',sk1:'Automotive CGI',sk2:'3D illustration',sk3:'Motion design',sk4:'Product visualization',t1:'Oct 2026 — now',r1:'3D Designer',r2:'Senior 3D Artist',t3:'2016 — now',f:'Freelance',r3:'CGI, 3D illustration, branding — Behance, Upwork',cH:"Let's make<br>some&nbsp;3D",cP:'Open for projects: car & product visualization, 3D illustration, animation for ads and apps.',foot:'3D · CGI · Motion',next:'Next project',open:'Open',cMail:'Email',cPhone:'Phone',copy:'Copy',copied:'Copied',rbHint:'Move your cursor — the halftone reveals colour',live:'Live 3D',liveOpen:'Open full page ↗',three:'Three.js',
+  all:'All',car:'Car CGI','3d':'3D & Motion',brand:'Branding',web:'UI / Web',items:'shots',video:'video'}
+};
+let L='ru';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const touch=matchMedia('(hover:none)').matches;
+
+/* ---------- hero DOM (fallback + captions) ---------- */
+const HERO=[['chevrolet-bel-air-1955','01','Chevrolet Bel Air 1955'],['ferrari-sf90-visualization','01','Ferrari SF90'],['imanum-3d','01','IMANUM 3D'],['bmw-m5-cs','01','BMW M5 CS'],['kazakh-chess','01','Kazakh Chess'],['toyota-crown-majesta','01','Toyota Crown Majesta'],['gtr-r35','01','Nissan GT-R R35']];
+const sl=$('#slides');
+sl.innerHTML=HERO.map(h=>`<div class="slide" style="background-image:url(${M}${h[0]}/${h[1]}.webp)"></div>`).join('');
+let hi=0;const SLIDE_MS=6000;let slideT0=performance.now();
+function showSlide(){[...sl.children].forEach((s,i)=>s.classList.toggle('on',i===hi));$('#cap').textContent=HERO[hi][2];slideT0=performance.now()}
+showSlide();
+
+/* split h1 into letters */
+document.querySelectorAll('#h1 .ln').forEach((ln,li)=>{
+  const nodes=[...ln.childNodes];ln.innerHTML='';let k=0;
+  nodes.forEach(n=>{
+    if(n.nodeType===3){[...n.textContent].forEach(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;s.style.transitionDelay=(li*.12+k++*.035)+'s';ln.appendChild(s)})}
+    else{n.classList.add('ch');n.style.transitionDelay=(li*.12+k++*.035)+'s';ln.appendChild(n)}
+  });
+});
+
+$('#sProj').firstChild.textContent=P.length;
+$('#sMed').firstChild.textContent=P.reduce((a,p)=>a+p.i.length,0);
+
+/* ribbon */
+const RB=['chevrolet-bel-air-1955','kazakh-chess','ferrari-sf90-visualization','imanum-3d','egov-rebranding-and-redesign','bmw-m5-cs','qajy-guide','telecom','gtr-r35','sajda-store','bugatti-chiron','revolt'].map(s=>P.find(p=>p.s===s)).filter(Boolean);
+$('#rbfb').innerHTML=[...RB,...RB].map(p=>`<img src="${M}${p.s}/${p.cv}_t.webp" alt="">`).join('');
+
+/* ---------- grid ---------- */
+let F='all';
+const cats=p=>p.c.map(c=>T[L][c]).join(' · ');
+function renderFilters(){
+  const keys=['all','three','car','3d','brand','web'];
+  $('#filters').innerHTML=keys.map(k=>`<button data-f="${k}" class="${k===F?'on':''}">${T[L][k]}<span>${k==='all'?P.length:P.filter(p=>p.c.includes(k)).length}</span></button>`).join('');
+}
+const grid=$('#grid');
+grid.innerHTML=P.map(p=>{
+  const vid=p.i.find(x=>x[1]);
+  return `<article class="card" data-s="${p.s}" tabindex="0"><img loading="lazy" src="${M}${p.s}/${p.cv}_t.webp" alt="${esc(p.t)}">`+
+   (vid?`<video muted loop playsinline preload="none" crossorigin="anonymous" data-src="${M}${p.s}/${vid[0]}.mp4"></video><span class="vid">▶ ${T[L].video}</span>`:'')+
+   (p.live?`<span class="vid live"><b></b>${T[L].live}</span>`:'')+
+   `<div class="meta"><div><h3>${esc(p.t)}</h3><div class="tags">${cats(p)}</div></div><span class="n">${p.live?'3D':p.i.length}</span></div></article>`}).join('');
+const cards=[...grid.children];
+function layout(){
+  let n=0;
+  cards.forEach(c=>{const p=P.find(x=>x.s===c.dataset.s);const on=F==='all'||p.c.includes(F);c.classList.toggle('hide',!on);c.classList.remove('big');
+    if(on)n++});
+  $('#cnt').textContent=n;
+  if(window.GL)GL.refilter();
+}
+/* sort grid by cover colour (rainbow, then greys light→dark) */
+function colorKey(im){const cn=document.createElement('canvas');cn.width=cn.height=24;const x=cn.getContext('2d');x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;
+  let hx=0,hy=0,ws=0,lum=0;for(let k=0;k<d.length;k+=4){const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255;const mx_=Math.max(r,g,b),mn=Math.min(r,g,b),dd=mx_-mn;lum+=(r+g+b)/3;
+    if(dd<.08)continue;let h=mx_===r?((g-b)/dd)%6:mx_===g?(b-r)/dd+2:(r-g)/dd+4;h=h*Math.PI/3;const w=dd*dd;hx+=Math.cos(h)*w;hy+=Math.sin(h)*w;ws+=w}
+  lum/=576;if(ws/576<.02)return 10+(1-lum);let h=Math.atan2(hy,hx)/(Math.PI*2);if(h<0)h+=1;if(h>.93)h-=1;return h}
+/* grid order is precomputed at build time by colour: greens → reds → oranges → … → whites */
+$('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;renderFilters();layout()};
+renderFilters();layout();
+
+/* ---------- viewer ---------- */
+const pv=$('#pv');let cur=null;
+const vio=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;if(e.isIntersecting){el.classList.add('in');const v=el.querySelector('video');if(v){if(!v.src)v.src=v.dataset.src;v.play().catch(()=>{})}}else{const v=el.querySelector('video');if(v)v.pause()}}),{root:pv,threshold:.12});
+let embH=null,embTok=0;
+async function mountEmbed(el,link){const tok=++embTok;if(!/^https:\/\/claude\.ai\//.test(link)){el.innerHTML=`<iframe src="${link}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="fullscreen; clipboard-write" loading="lazy"></iframe>`;el.style.position='relative';return}const st=document.getElementById('embst');try{const e=await window.claude?.use?.('embed');if(st)st.textContent=e?'embed: ok':'embed: unavailable';if(tok!==embTok||!e?.render)return;embH=await e.render(el,{server:'Artifacts',tool:'render_artifact',input:{slug:link},theme:'dark'});const st=document.getElementById('embst');const show=x=>{if(st)st.textContent=x.status+(x.reason?' · '+x.reason:'')};show({status:embH.status});embH.onStatus?.(show);if(tok!==embTok){embH?.remove?.();embH=null}}catch(err){console.warn(err)}}
+function dropEmbed(){embTok++;try{embH?.remove?.()}catch(e){}embH=null}
+const visible=()=>P.filter(p=>F==='all'||p.c.includes(F));
+let skip=false;
+function openP(s,push=true){
+  const p=P.find(x=>x.s===s);if(!p)return;cur=s;
+  $('#pvT').textContent=p.t;$('#pvC').textContent=cats(p)+' · '+p.i.length+' '+T[L].items;
+  $('#pvL').href=p.l||'https://www.behance.net/hakimov_cg';
+  const B=$('#pvB');vio.disconnect();dropEmbed();
+  if(p.live){
+    $('#pvC').textContent=cats(p);
+    B.innerHTML=`<div class="live-desc"><p>${esc(p.d[L])}</p><a class="pill" href="${p.l}" target="_blank" rel="noopener">${T[L].liveOpen}</a><small id="embst" hidden></small></div><div class="emb" id="emb" title="${esc(p.t)}"><a href="${p.l}" target="_blank" rel="noopener">${esc(p.t)} — ${T[L].liveOpen}</a></div>`;
+    mountEmbed($('#emb'),p.l);
+  } else
+  B.innerHTML=p.i.map(([f,v,w,h])=>{const narrow=(w<1100&&h/w>1.05)||(v&&h>w)?' narrow':'';
+    return v?`<figure class="${narrow}"><video muted loop playsinline controls preload="none" poster="${M}${p.s}/${f}_t.webp" data-src="${M}${p.s}/${f}.mp4" width="${w}" height="${h}"></video></figure>`
+           :`<figure class="${narrow}"><img loading="lazy" src="${M}${p.s}/${f}.webp" width="${w}" height="${h}" alt="${esc(p.t)}"></figure>`}).join('');
+  B.querySelectorAll('figure').forEach(f=>vio.observe(f));
+  const vs=visible();const i=vs.findIndex(x=>x.s===s);$('#pvNT').textContent=vs[(i+1)%vs.length].t;
+  pv.classList.add('open');pv.setAttribute('aria-hidden','false');document.body.classList.add('lock');pv.scrollTop=0;
+  lenis&&lenis.stop();setCursor(false);
+  if(push&&location.hash!=='#'+s){skip=true;location.hash=s}
+}
+function closeP(push=true){dropEmbed();pv.classList.remove('open');pv.setAttribute('aria-hidden','true');document.body.classList.remove('lock');
+  vio.disconnect();$('#pvB').querySelectorAll('video').forEach(v=>v.pause());cur=null;lenis&&lenis.start();
+  if(push&&P.some(p=>'#'+p.s===location.hash))history.replaceState(null,'',location.pathname+location.search+'#work')}
+function step(d){const vs=visible();const i=vs.findIndex(x=>x.s===cur);openP(vs[(i+d+vs.length)%vs.length].s)}
+$('#pvX').onclick=()=>closeP();$('#pvN').onclick=()=>step(1);$('#pvP').onclick=()=>step(-1);$('#pvNext').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')closeP();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+function route(){if(skip){skip=false;return}const s=location.hash.slice(1);if(P.some(p=>p.s===s))openP(s,false);else if(cur)closeP(false)}
+addEventListener('hashchange',route);
+
+/* ---------- smooth scroll ---------- */
+let lenis=null,vel=0;
+try{lenis=new Lenis({lerp:.09,smoothWheel:true});lenis.on('scroll',e=>{vel=e.velocity})}catch(e){lenis=null}
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href');const t=document.querySelector(id);if(t&&lenis){e.preventDefault();lenis.scrollTo(t,{offset:id==='#top'?0:-20,duration:1.6})}}));
+
+/* ---------- cursor ---------- */
+const cu=$('#cur');let mx=innerWidth/2,my=innerHeight/2,cx=mx,cy=my;
+function setCursor(b){cu.classList.toggle('big',b)}
+let pointerIn=false;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(e.pointerType==='mouse')pointerIn=true});document.documentElement.addEventListener('pointerleave',()=>pointerIn=false);
+cards.forEach(c=>{
+  c.addEventListener('pointerenter',()=>{const v=c.querySelector('video');if(v){if(!v.src)v.src=v.dataset.src;v.play().then(()=>c.classList.add('playing')).catch(()=>{})}});
+  c.addEventListener('pointerleave',()=>{const v=c.querySelector('video');if(v){v.pause();c.classList.remove('playing')}});
+  c.addEventListener('click',()=>openP(c.dataset.s));
+  c.addEventListener('keydown',e=>{if(e.key==='Enter')openP(c.dataset.s)});
+});
+const mag=$('#mag');
+mag.addEventListener('pointermove',e=>{const r=mag.getBoundingClientRect();mag.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.3}px,${(e.clientY-r.top-r.height/2)*.4}px)`});
+mag.addEventListener('pointerleave',()=>mag.style.transform='');
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.c);b.textContent=T[L].copied;setTimeout(()=>b.textContent=T[L].copy,1600)}catch(e){b.textContent=b.dataset.c}}));
+/* lead words light up on scroll */
+function splitLead(){const el=$('#lead');const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(w=>{if(!w.trim()){f.appendChild(document.createTextNode(w));return}const s=document.createElement('span');s.className='w';s.textContent=w;f.appendChild(s)});c.replaceWith(f)}else walk(c)})};walk(el)}
+splitLead();
+
+/* i18n */
+function setL(l){L=l;document.documentElement.lang=l;
+  document.querySelectorAll('[data-i]').forEach(e=>{const v=T[l][e.dataset.i];if(v!=null)e.innerHTML=v});
+  splitLead();
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  cards.forEach(c=>{const p=P.find(x=>x.s===c.dataset.s);c.querySelector('.tags').textContent=cats(p);const vv=c.querySelector('.vid:not(.live)');if(vv)vv.textContent='▶ '+T[l].video;const lv=c.querySelector('.live');if(lv)lv.innerHTML='<b></b>'+T[l].live});
+  renderFilters();try{localStorage.setItem('lang',l)}catch(e){}}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setL(b.dataset.l));
+try{const s=localStorage.getItem('lang');if(s&&s!=='ru')setL(s)}catch(e){}
+
+/* ================= WebGL ================= */
+const GLSL_NOISE=`
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+float bayer2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float bayer8(vec2 a){return bayer4(.5*a)*.25+bayer2(a);}
+vec2 cover(vec2 uv,vec2 box,vec2 img,float top){float rb=box.x/box.y,ri=img.x/img.y;
+ vec2 s=rb>ri?vec2(1.,ri/rb):vec2(rb/ri,1.);
+ vec2 o=vec2((1.-s.x)*.5, rb>ri?mix((1.-s.y)*.5,1.-s.y,top):0.);
+ return uv*s+o;}
+`;
+const VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const VS_FS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+
+function initGL(){
+  if(!window.THREE)return null;
+  const canvas=$('#gl');
+  let renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){return null}
+  THREE.ColorManagement.enabled=false;
+  renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
+  const DPR=Math.min(devicePixelRatio||1,touch?1.25:1.5);
+  renderer.setPixelRatio(DPR);
+  let W=innerWidth,H=innerHeight;
+  renderer.setSize(W,H,false);
+  const scene=new THREE.Scene();
+  const cam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,-10,10);
+  const rtOpt={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
+  const sceneRT=new THREE.WebGLRenderTarget(W*DPR,H*DPR,rtOpt);
+  const TW=256;let TH=Math.round(TW*H/W);
+  let trA=new THREE.WebGLRenderTarget(TW,TH,rtOpt),trB=new THREE.WebGLRenderTarget(TW,TH,rtOpt);
+  const fsGeo=new THREE.PlaneGeometry(2,2);
+  const fsCam=new THREE.Camera();
+  const loader=new THREE.TextureLoader();
+  const accent=new THREE.Vector3(.784,1.,.18);
+
+  /* mouse trail (ping-pong) */
+  const trailMat=new THREE.ShaderMaterial({vertexShader:VS_FS,uniforms:{uPrev:{value:null},uMouse:{value:new THREE.Vector2(-1,-1)},uStr:{value:0},uAsp:{value:W/H}},
+    fragmentShader:`varying vec2 vUv;uniform sampler2D uPrev;uniform vec2 uMouse;uniform float uStr,uAsp;
+    void main(){float t=texture2D(uPrev,vUv).r*.955;vec2 d=vUv-uMouse;d.x*=uAsp;float s=exp(-dot(d,d)/.0022)*uStr;gl_FragColor=vec4(min(t+s,1.),0.,0.,1.);}`});
+  const trailScene=new THREE.Scene();trailScene.add(new THREE.Mesh(fsGeo,trailMat));
+
+  /* background: flowing dithered glow */
+  const bgMat=new THREE.ShaderMaterial({vertexShader:VS,depthTest:false,uniforms:{uTime:{value:0},uRes:{value:new THREE.Vector2(W*DPR,H*DPR)},uScroll:{value:0},uTrail:{value:null},uDpr:{value:DPR}},
+    fragmentShader:`varying vec2 vUv;uniform float uTime,uScroll,uDpr;uniform vec2 uRes;uniform sampler2D uTrail;${GLSL_NOISE}
+    void main(){vec2 fc=gl_FragCoord.xy/uRes;vec2 p=fc*vec2(uRes.x/uRes.y,1.);
+      float sc=uScroll*.00025;
+      vec2 q=vec2(fbm(p*1.4+vec2(uTime*.03,sc)),fbm(p*1.4+vec2(5.2,1.3)-uTime*.025));
+      float n=fbm(p*1.2+q*1.6+vec2(0.,sc*1.5));
+      float tr=texture2D(uTrail,fc).r;
+      float g=smoothstep(.45,.85,n)*.5+tr*.45;
+      float g2=smoothstep(.55,.95,fbm(p*.9-q+vec2(uTime*.02,-sc)))*.4;
+      float px=3.*uDpr;
+      float b=bayer8(gl_FragCoord.xy/px);
+      float q1=floor(g*4.+b)/4.;
+      float q2=floor(g2*4.+b)/4.;
+      vec3 base=vec3(.039,.039,.043);
+      vec3 col=base+vec3(.784,1.,.18)*q1*.16+vec3(.36,.3,1.)*q2*.15;
+      gl_FragColor=vec4(col,1.);}`});
+  const bg=new THREE.Mesh(new THREE.PlaneGeometry(1,1),bgMat);bg.renderOrder=0;scene.add(bg);
+
+  /* hero background: WebGL water pool (after Evan Wallace's webgl-water) with a floating 3D "HakimovCG" */
+  const heroEl=$('#top');
+  const PX=2.6,SY=128,SX=Math.round(SY*PX);
+  const FONT={"resolution":1000,"glyphs":{"C":{"x_min":0,"x_max":970.828125,"ha":1043,"o":"m 970 345 q 802 70 933 169 q 490 -29 672 -29 q 130 130 268 -29 q 0 506 0 281 q 134 885 0 737 q 502 1040 275 1040 q 802 939 668 1040 q 965 679 936 838 l 745 679 q 649 809 716 761 q 495 857 582 857 q 283 747 361 857 q 214 508 214 648 q 282 267 214 367 q 493 154 359 154 q 651 204 584 154 q 752 345 718 255 l 970 345 "},"a":{"x_min":0,"x_max":700,"ha":786,"o":"m 700 0 l 488 0 q 465 93 469 45 q 365 5 427 37 q 233 -26 303 -26 q 65 37 130 -26 q 0 205 0 101 q 120 409 0 355 q 343 452 168 431 q 465 522 465 468 q 424 588 465 565 q 337 611 384 611 q 250 581 285 611 q 215 503 215 552 l 26 503 q 113 707 26 633 q 328 775 194 775 q 538 723 444 775 q 657 554 657 659 l 657 137 q 666 73 657 101 q 700 33 675 45 l 700 0 m 465 297 l 465 367 q 299 322 358 340 q 193 217 193 287 q 223 150 193 174 q 298 127 254 127 q 417 175 370 127 q 465 297 465 224 "},"m":{"x_min":0,"x_max":1065,"ha":1174,"o":"m 1065 0 l 866 0 l 866 483 q 836 564 866 532 q 759 596 807 596 q 663 555 700 596 q 627 454 627 514 l 627 0 l 433 0 l 433 481 q 403 563 433 531 q 323 596 374 596 q 231 554 265 596 q 197 453 197 513 l 197 0 l 0 0 l 0 748 l 189 748 l 189 665 q 279 745 226 715 q 392 775 333 775 q 509 744 455 775 q 606 659 563 713 q 695 744 640 713 q 814 775 749 775 q 992 702 920 775 q 1065 523 1065 630 l 1065 0 "},"k":{"x_min":0,"x_max":688.890625,"ha":771,"o":"m 688 0 l 450 0 l 270 316 l 196 237 l 196 0 l 0 0 l 0 1013 l 196 1013 l 196 483 l 433 748 l 675 748 l 413 469 l 688 0 "},"o":{"x_min":0,"x_max":764,"ha":871,"o":"m 380 -26 q 105 86 211 -26 q 0 371 0 199 q 104 660 0 545 q 380 775 209 775 q 658 659 552 775 q 764 371 764 544 q 658 86 764 199 q 380 -26 552 -26 m 379 141 q 515 216 466 141 q 557 373 557 280 q 515 530 557 465 q 379 607 466 607 q 245 530 294 607 q 204 373 204 465 q 245 217 204 282 q 379 141 294 141 "},"H":{"x_min":0,"x_max":838,"ha":953,"o":"m 838 0 l 628 0 l 628 450 l 210 450 l 210 0 l 0 0 l 0 1013 l 210 1013 l 210 635 l 628 635 l 628 1013 l 838 1013 l 838 0 "},"v":{"x_min":0,"x_max":740.28125,"ha":828,"o":"m 740 749 l 473 0 l 266 0 l 0 749 l 222 749 l 373 211 l 529 749 l 740 749 "},"G":{"x_min":0,"x_max":971,"ha":1057,"o":"m 971 -1 l 829 -1 l 805 118 q 479 -29 670 -29 q 126 133 261 -29 q 0 509 0 286 q 130 884 0 737 q 493 1040 268 1040 q 790 948 659 1040 q 961 698 920 857 l 736 698 q 643 813 709 769 q 500 857 578 857 q 285 746 364 857 q 213 504 213 644 q 285 263 213 361 q 505 154 365 154 q 667 217 598 154 q 761 374 736 280 l 548 374 l 548 548 l 971 548 l 971 -1 "},"i":{"x_min":14,"x_max":214,"ha":326,"o":"m 214 830 l 14 830 l 14 1013 l 214 1013 l 214 830 m 214 0 l 14 0 l 14 748 l 214 748 l 214 0 "}}};
+  const fopt={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,type:THREE.HalfFloatType,format:THREE.RGBAFormat,depthBuffer:false};
+  let wA=new THREE.WebGLRenderTarget(SX,SY,fopt),wB=new THREE.WebGLRenderTarget(SX,SY,fopt);
+  const causRT=new THREE.WebGLRenderTarget(1024,400,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,type:THREE.HalfFloatType,depthBuffer:false});
+  const mRT=new THREE.WebGLRenderTarget(W*DPR,H*DPR,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,samples:4});
+  const LIGHT=new THREE.Vector3(-1.1,2.2,.85).normalize();
+  /* text geometry from typeface subset */
+  function fontShapes(text){const sc=1/FONT.resolution;let ox=0;const shapes=[];
+    for(const ch of text){const gl=FONT.glyphs[ch];if(!gl)continue;const path=new THREE.ShapePath();const o=gl.o.split(' ');
+      for(let i=0;i<o.length;){const a=o[i++];if(a==='m')path.moveTo(o[i++]*sc+ox,o[i++]*sc);else if(a==='l')path.lineTo(o[i++]*sc+ox,o[i++]*sc);
+        else if(a==='q'){const x=o[i++]*sc+ox,y=o[i++]*sc,x1=o[i++]*sc+ox,y1=o[i++]*sc;path.quadraticCurveTo(x1,y1,x,y)}
+        else if(a==='b'){const x=o[i++]*sc+ox,y=o[i++]*sc,x1=o[i++]*sc+ox,y1=o[i++]*sc,x2=o[i++]*sc+ox,y2=o[i++]*sc;path.bezierCurveTo(x1,y1,x2,y2,x,y)}else i++}
+      shapes.push(...path.toShapes());ox+=gl.ha*sc}
+    return shapes}
+  const tShapes=fontShapes('HakimovCG');
+  const TD=.3;
+  const tGeo=new THREE.ExtrudeGeometry(tShapes,{depth:1,bevelEnabled:true,bevelThickness:.06,bevelSize:.035,bevelSegments:5,curveSegments:12});
+  tGeo.computeBoundingBox();let bb=tGeo.boundingBox;const tS=3.5/(bb.max.x-bb.min.x);
+  tGeo.translate(-(bb.min.x+bb.max.x)/2,-(bb.min.y+bb.max.y)/2,-(bb.min.z+bb.max.z)/2);tGeo.scale(tS,tS,TD/(bb.max.z-bb.min.z));tGeo.computeVertexNormals();
+  tGeo.computeBoundingBox();bb=tGeo.boundingBox;const TWW=bb.max.x-bb.min.x,THH=bb.max.y-bb.min.y;
+  /* silhouette (front view) for shadows and water displacement */
+  const silC=document.createElement('canvas');silC.width=1024;silC.height=Math.round(1024*THH/TWW)+2;
+  {const raw=document.createElement('canvas');raw.width=silC.width;raw.height=silC.height;const x=raw.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,raw.width,raw.height);x.fillStyle='#fff';
+   const minx=bb.min.x/tS,miny=bb.min.y/tS;const cw=raw.width,ch=raw.height;
+   /* shapes are in unscaled font units, offset by the geometry translate */
+   const g0=new THREE.ExtrudeGeometry(tShapes,{depth:1,bevelEnabled:false});g0.computeBoundingBox();const b0=g0.boundingBox;g0.dispose();
+   const mx=v=>(v.x-b0.min.x)/(b0.max.x-b0.min.x)*cw,my=v=>ch-(v.y-b0.min.y)/(b0.max.y-b0.min.y)*ch;
+   x.beginPath();for(const sh of tShapes){const ep=sh.extractPoints(16);const pts=[ep.shape,...ep.holes];for(const pp of pts){pp.forEach((v,i)=>i?x.lineTo(mx(v),my(v)):x.moveTo(mx(v),my(v)));x.closePath()}}x.fill('evenodd');
+   const y=silC.getContext('2d');y.filter='blur(7px)';y.drawImage(raw,0,0);y.filter='none'}
+  const silT=new THREE.CanvasTexture(silC);
+  const txtP=new THREE.Vector3(0,.12,0),txtOld=new THREE.Vector3(0,.12,0),txtT=new THREE.Vector3(0,0,0);
+  const U0={uWater:{value:wA.texture},uCaus:{value:causRT.texture},uSil:{value:silT},uLight:{value:LIGHT},uTxt:{value:txtP},uTS:{value:new THREE.Vector3(TWW,THH,TD)}};
+  const POOL=`uniform sampler2D uWater,uCaus,uSil;uniform vec3 uLight,uTxt,uTS;
+    const float PX=${PX.toFixed(3)};const float IA=1.,IW=1.333;
+    const vec3 aboveC=vec3(.25,1.,1.25);const vec3 underC=vec3(.4,.9,1.);
+    vec2 wuv(vec2 xz){return vec2(xz.x/PX,xz.y)*.5+.5;}
+    vec2 iCube(vec3 o,vec3 r,vec3 mn,vec3 mx){vec3 a=(mn-o)/r,b=(mx-o)/r;vec3 t1=min(a,b),t2=max(a,b);return vec2(max(max(t1.x,t1.y),t1.z),min(min(t2.x,t2.y),t2.z));}
+    float tile(vec2 c){vec2 g=abs(fract(c*6.)-.5);float l=smoothstep(.44,.49,max(g.x,g.y));vec2 id=floor(c*6.);float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);return mix(.78+h*.1,.2,l);}
+    float tShadow(vec3 p,vec3 L){if(abs(L.z)<1e-3)return 0.;float t=(uTxt.z-p.z)/L.z;if(t<0.)return 0.;vec3 q=p+L*t;vec2 su=vec2((q.x-uTxt.x)/uTS.x+.5,(q.y-uTxt.y)/uTS.y+.5);
+      if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)return 0.;return texture2D(uSil,su).r;}
+    vec3 wallColor(vec3 p){float sc=.5;vec3 col;vec3 n;
+      if(abs(p.x)>PX-.002){col=vec3(tile(p.zy));n=vec3(-sign(p.x),0.,0.);}
+      else if(p.z<-.998){col=vec3(tile(p.xy));n=vec3(0.,0.,1.);}
+      else{col=vec3(tile(p.xz));n=vec3(0.,1.,0.);}
+      sc/=length(p*vec3(1./PX,1.,1.))*.6+.4;
+      vec3 rl=-refract(-uLight,vec3(0.,1.,0.),IA/IW);float dif=max(0.,dot(rl,n));
+      vec4 info=texture2D(uWater,wuv(p.xz));
+      if(p.y<info.r){vec4 c=texture2D(uCaus,.75*(p.xz-p.y*rl.xz/rl.y)/vec2(PX,1.)*.5+.5);sc+=dif*c.r*2.*(1.-tShadow(p,rl)*.8);}
+      else{sc+=dif*.5*(1.-tShadow(p,uLight)*.8);}
+      return col*sc;}
+    vec3 sky(vec3 r){return vec3(.02,.022,.026)+vec3(.05,.06,.07)*smoothstep(0.,1.,r.y)+vec3(pow(max(0.,dot(uLight,r)),3000.))*vec3(10.,8.,6.)+vec3(.784,1.,.18)*pow(max(0.,dot(r,normalize(vec3(.8,.3,-.5)))),40.)*.4;}`;
+  const sim=(fs,u)=>{const m=new THREE.ShaderMaterial({vertexShader:VS_FS,fragmentShader:fs,uniforms:{uT:{value:null},...u}});const sc=new THREE.Scene();sc.add(new THREE.Mesh(fsGeo,m));return{m,sc}};
+  const WPOS=`vec2 wp(vec2 uv){return vec2((uv.x*2.-1.)*PX,uv.y*2.-1.);}`;
+  const sDrop=sim(`varying vec2 vUv;uniform sampler2D uT;uniform vec2 uC;uniform float uR,uS;const float PX=${PX.toFixed(3)};${WPOS}
+    void main(){vec4 i=texture2D(uT,vUv);float d=max(0.,1.-length(wp(vUv)-uC)/uR);d=.5-cos(d*3.14159)*.5;i.r+=d*uS;gl_FragColor=i;}`,{uC:{value:new THREE.Vector2()},uR:{value:.05},uS:{value:.01}});
+  const sUpd=sim(`varying vec2 vUv;uniform sampler2D uT;uniform vec2 uD;
+    void main(){vec4 i=texture2D(uT,vUv);vec2 dx=vec2(uD.x,0.),dy=vec2(0.,uD.y);
+      float av=(texture2D(uT,vUv-dx).r+texture2D(uT,vUv-dy).r+texture2D(uT,vUv+dx).r+texture2D(uT,vUv+dy).r)*.25;
+      i.g+=(av-i.r)*2.;i.g*=.995;i.r+=i.g;gl_FragColor=i;}`,{uD:{value:new THREE.Vector2(1/SX,1/SY)}});
+  const sNor=sim(`varying vec2 vUv;uniform sampler2D uT;uniform vec2 uD;
+    void main(){vec4 i=texture2D(uT,vUv);vec3 dx=vec3(uD.y,texture2D(uT,vec2(vUv.x+uD.x,vUv.y)).r-i.r,0.);vec3 dy=vec3(0.,texture2D(uT,vec2(vUv.x,vUv.y+uD.y)).r-i.r,uD.y);
+      i.ba=normalize(cross(dy,dx)).xz;gl_FragColor=i;}`,{uD:{value:new THREE.Vector2(1/SX,1/SY)}});
+  const sObj=sim(`varying vec2 vUv;uniform sampler2D uT,uSil;uniform vec3 uO,uN,uTS;const float PX=${PX.toFixed(3)};${WPOS}
+    float vol(vec3 c){vec2 w=wp(vUv);float u=(w.x-c.x)/uTS.x+.5;if(u<0.||u>1.)return 0.;float cov=texture2D(uSil,vec2(u,.22)).r;
+      cov*=1.-smoothstep(uTS.z*.5,uTS.z*.5+.06,abs(w.y-c.z));float bot=c.y-uTS.y*.5;return cov*clamp(-bot,0.,uTS.y);}
+    void main(){vec4 i=texture2D(uT,vUv);i.r+=(vol(uO)-vol(uN))*.35;gl_FragColor=i;}`,{uSil:{value:silT},uO:{value:new THREE.Vector3()},uN:{value:new THREE.Vector3()},uTS:U0.uTS});
+  const simStep=s_=>{s_.m.uniforms.uT.value=wA.texture;renderer.setRenderTarget(wB);renderer.render(s_.sc,fsCam);[wA,wB]=[wB,wA]};
+  /* caustics */
+  const causMat=new THREE.ShaderMaterial({uniforms:{uWater:U0.uWater,uLight:U0.uLight},transparent:true,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,
+    vertexShader:`uniform sampler2D uWater;uniform vec3 uLight;varying vec3 vO,vN;const float PX=${PX.toFixed(3)};
+      vec2 iCube(vec3 o,vec3 r,vec3 mn,vec3 mx){vec3 a=(mn-o)/r,b=(mx-o)/r;vec3 t1=min(a,b),t2=max(a,b);return vec2(max(max(t1.x,t1.y),t1.z),min(min(t2.x,t2.y),t2.z));}
+      vec3 proj(vec3 o,vec3 r,vec3 rl){vec2 t=iCube(o,r,vec3(-PX,-1.,-1.),vec3(PX,2.,1.));o+=r*t.y;float tp=(-o.y-1.)/rl.y;return o+rl*tp;}
+      void main(){vec4 info=texture2D(uWater,uv);info.ba*=.5;vec3 n=vec3(info.b,sqrt(1.-dot(info.ba,info.ba)),info.a);
+        vec3 rl=refract(-uLight,vec3(0.,1.,0.),1./1.333);vec3 r=refract(-uLight,n,1./1.333);
+        vec3 p=vec3(position.x*PX,0.,position.y);
+        vO=proj(p,rl,rl);vN=proj(p+vec3(0.,info.r,0.),r,rl);
+        gl_Position=vec4(.75*(vN.xz+rl.xz/rl.y)/vec2(PX,1.),0.,1.);}`,
+    fragmentShader:`varying vec3 vO,vN;void main(){float oa=length(dFdx(vO))*length(dFdy(vO));float na=length(dFdx(vN))*length(dFdy(vN));gl_FragColor=vec4(oa/na*.2,0.,0.,1.);}`});
+  const causScene=new THREE.Scene();{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2,260,100),causMat);m.frustumCulled=false;causScene.add(m)}
+  /* pool scene */
+  const pScene=new THREE.Scene();pScene.background=new THREE.Color(0x050506);
+  const pCam=new THREE.PerspectiveCamera(40,1,.05,60);
+  const WVS=`varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const wallMat=new THREE.ShaderMaterial({uniforms:U0,side:THREE.DoubleSide,vertexShader:WVS,
+    fragmentShader:POOL+`varying vec3 vP;void main(){vec3 c=wallColor(vP);vec4 info=texture2D(uWater,wuv(vP.xz));if(vP.y<info.r)c*=underC*1.2;
+      gl_FragColor=vec4(c,1.);}`});
+  const TOP=.32;
+  const wallG=new THREE.BufferGeometry();{const v=[];const q=(a,b,c,d)=>v.push(...a,...b,...c,...a,...c,...d);
+    q([-PX,-1,1],[PX,-1,1],[PX,-1,-1],[-PX,-1,-1]);q([-PX,-1,-1],[PX,-1,-1],[PX,TOP,-1],[-PX,TOP,-1]);q([-PX,-1,1],[-PX,-1,-1],[-PX,TOP,-1],[-PX,TOP,1]);q([PX,-1,-1],[PX,-1,1],[PX,TOP,1],[PX,TOP,-1]);
+    wallG.setAttribute('position',new THREE.Float32BufferAttribute(v,3))}
+  pScene.add(new THREE.Mesh(wallG,wallMat));
+  /* wall rims */
+  {const rm=new THREE.MeshBasicMaterial({color:0x9a9aa0});const add=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),rm);m.position.set(x,y,z);pScene.add(m)};
+   add(PX*2+.06,.02,.04,0,TOP,-1.02);add(.04,.02,2.04,-PX-.02,TOP,0);add(.04,.02,2.04,PX+.02,TOP,0);}
+  const surfMat=new THREE.ShaderMaterial({uniforms:U0,side:THREE.DoubleSide,
+    vertexShader:`uniform sampler2D uWater;varying vec3 vP;const float PX=${PX.toFixed(3)};void main(){vec4 i=texture2D(uWater,uv);vec3 p=vec3(position.x*PX,i.r,position.y);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:POOL+`varying vec3 vP;
+      vec3 sray(vec3 o,vec3 r,vec3 wc){vec3 c;if(r.y<0.){vec2 t=iCube(o,r,vec3(-PX,-1.,-1.),vec3(PX,2.,1.));vec3 h=o+r*t.y;c=h.z>.998?vec3(.01,.03,.04):wallColor(h);c*=wc;}
+        else{vec2 t=iCube(o,r,vec3(-PX,-1.,-1.),vec3(PX,${TOP.toFixed(2)},1.));vec3 h=o+r*t.y;c=(h.y<${(TOP-.002).toFixed(3)}&&h.z<.998)?wallColor(h):sky(r);}
+        return c;}
+      void main(){vec2 co=wuv(vP.xz);vec4 i=texture2D(uWater,co);for(int k=0;k<5;k++){co+=i.ba*.005;i=texture2D(uWater,co);}
+        vec3 n=vec3(i.b,sqrt(max(0.,1.-dot(i.ba,i.ba))),i.a);vec3 inc=normalize(vP-cameraPosition);
+        vec3 rf=reflect(inc,n),rr=refract(inc,n,IA/IW);float fr=mix(.25,1.,pow(1.-dot(n,-inc),3.));
+        gl_FragColor=vec4(mix(sray(vP,rr,aboveC),sray(vP,rf,aboveC),fr),1.);}`});
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2,SX-1,SY-1),surfMat);m.frustumCulled=false;pScene.add(m)}
+  /* front cut face of the water volume */
+  const frontMat=new THREE.ShaderMaterial({uniforms:U0,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    vertexShader:`uniform sampler2D uWater;varying float vT;varying vec3 vP;const float PX=${PX.toFixed(3)};void main(){float h=texture2D(uWater,vec2(uv.x,.995)).r;
+      float y=uv.y>.5?h:-1.;vT=uv.y;vec3 p=vec3(position.x*PX,y,1.0);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:`varying float vT;varying vec3 vP;void main(){float top=smoothstep(.0,.012,vP.y+1.)*0.;float edge=exp(-pow((vT-1.)*0.,2.));
+      float a=.07+.05*(vP.y+1.);gl_FragColor=vec4(vec3(.45,.9,1.)*.6,a);}`});
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(2,1,SX-1,1),frontMat);m.frustumCulled=false;m.renderOrder=5;pScene.add(m)}
+  /* waterline highlight along the front edge */
+  const lineMat=new THREE.ShaderMaterial({uniforms:U0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`uniform sampler2D uWater;const float PX=${PX.toFixed(3)};void main(){float h=texture2D(uWater,vec2(uv.x,.995)).r;vec3 p=vec3(position.x*PX,h+(uv.y-.5)*.012,1.002);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:`void main(){gl_FragColor=vec4(vec3(.55,.95,1.)*.55,1.);}`});
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(2,1,SX-1,1),lineMat);m.frustumCulled=false;m.renderOrder=6;pScene.add(m)}
+  /* the floating word */
+  const txtMat=new THREE.ShaderMaterial({uniforms:U0,
+    vertexShader:`varying vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:POOL+`varying vec3 vP,vN;void main(){vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vP);vec4 info=texture2D(uWater,wuv(vP.xz));
+      vec3 base=vec3(.96,.96,.95);float amb=.5+.22*n.y;vec3 c;
+      if(vP.y<info.r){vec3 rl=-refract(-uLight,vec3(0.,1.,0.),IA/IW);float dif=max(0.,dot(rl,n));vec4 cs=texture2D(uCaus,.75*(vP.xz-vP.y*rl.xz/rl.y)/vec2(PX,1.)*.5+.5);
+        c=base*(amb+dif*cs.r*1.6);c*=underC*1.2;}
+      else{float dif=max(0.,dot(uLight,n));float sp=pow(max(dot(reflect(-uLight,n),v),0.),48.);c=base*(amb+dif*.55)+vec3(sp*.5);
+        c+=vec3(.25,.6,.7)*pow(1.-max(dot(n,v),0.),3.)*.25;}
+      gl_FragColor=vec4(c,1.);}`});
+  const txt=new THREE.Mesh(tGeo,txtMat);pScene.add(txt);
+  const heroMat=new THREE.ShaderMaterial({vertexShader:VS,depthTest:false,uniforms:{uMos:{value:mRT.texture}},
+    fragmentShader:`varying vec2 vUv;uniform sampler2D uMos;void main(){vec3 c=texture2D(uMos,vUv).rgb;float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);gl_FragColor=vec4(c+(g-.5)*.02,1.);}`});
+  const hero=new THREE.Mesh(new THREE.PlaneGeometry(1,1),heroMat);hero.renderOrder=1;scene.add(hero);
+  /* interaction */
+  const drops=[];const pray=new THREE.Raycaster(),pndc=new THREE.Vector2(),plane0=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitV=new THREE.Vector3();
+  let dragT=null,lastDrop=null,idle=0,camM=new THREE.Vector2(),hovT=false,dropT=0;
+  const toNdc=e=>{const r=heroEl.getBoundingClientRect();pndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));pray.setFromCamera(pndc,pCam)};
+  heroEl.addEventListener('pointermove',e=>{if(!hero.visible)return;toNdc(e);camM.set(pndc.x,pndc.y);
+    if(dragT){if(pray.ray.intersectPlane(plane0,hitV)){txtT.x=Math.max(-PX+TWW/2+.05,Math.min(PX-TWW/2-.05,hitV.x-dragT.x));txtT.z=Math.max(-.75,Math.min(.75,hitV.z-dragT.z))}idle=0;return}
+    const h=e.target.closest('a,button')?null:pray.intersectObject(txt,false)[0];const hv=!!h;if(hv!==hovT){hovT=hv;heroEl.style.cursor=hv?'grab':''}
+    if(pray.ray.intersectPlane(plane0,hitV)&&Math.abs(hitV.x)<PX&&Math.abs(hitV.z)<1){if(!lastDrop||Math.hypot(hitV.x-lastDrop.x,hitV.z-lastDrop.y)>.05){drops.push([hitV.x,hitV.z,.05,.012]);lastDrop={x:hitV.x,y:hitV.z}}}});
+  heroEl.addEventListener('pointerdown',e=>{if(!hero.visible||e.target.closest('a,button'))return;toNdc(e);const h=pray.intersectObject(txt,false)[0];
+    if(h&&pray.ray.intersectPlane(plane0,hitV)){dragT={x:hitV.x-txtT.x,z:hitV.z-txtT.z};heroEl.setPointerCapture&&heroEl.setPointerCapture(e.pointerId);e.preventDefault()}
+    else if(pray.ray.intersectPlane(plane0,hitV)&&Math.abs(hitV.x)<PX&&Math.abs(hitV.z)<1)drops.push([hitV.x,hitV.z,.09,.05])});
+  addEventListener('pointerup',()=>{dragT=null});
+  heroEl.addEventListener('pointerleave',()=>{camM.set(0,0);lastDrop=null;if(hovT){hovT=false;heroEl.style.cursor=''}});
+  /* warm-up: a few drops so the pool is alive on load */
+  for(let i=0;i<14;i++)drops.push([(Math.random()*2-1)*PX*.9,Math.random()*2-1,.06+Math.random()*.05,(i&1?-1:1)*.012]);
+  const vtmp=new THREE.Vector3();
+  /* cards */
+  const cardGeo=new THREE.PlaneGeometry(1,1,24,24);
+  const cardFS=`varying vec2 vUv;uniform sampler2D uTex,uVid;uniform vec2 uImg,uVidSize,uSize,uMouse;uniform float uHover,uReveal,uTime,uVel,uTop,uR,uVidMix,uOk;${GLSL_NOISE}
+    void main(){vec2 uv=vUv;vec2 asp=vec2(uSize.x/uSize.y,1.);
+      float rv=1.-pow(1.-clamp(uReveal,0.,1.),3.);
+      float edge=rv*1.25-.12+sin(vUv.x*7.+uTime*2.2)*.035*(1.-rv);
+      float dd=edge-vUv.y;
+      uv.y-=(1.-smoothstep(0.,.4,dd))*.12*(1.-rv);
+      uv=(uv-.5)*(1.-.14*(1.-rv))+.5;
+      vec2 d=(uv-uMouse)*asp;float dist=length(d);
+      uv+=normalize(d+1e-5)/asp*sin(dist*26.-uTime*5.)*.007*uHover*exp(-dist*2.5);
+      uv=(uv-.5)*(1.-.08*uHover)+.5+(uMouse-.5)*.03*uHover;
+      float ca=.0035*uHover+min(abs(uVel),30.)*.00014;
+      vec2 cu=cover(uv,uSize,uImg,uTop);
+      vec3 c=vec3(texture2D(uTex,cu+vec2(ca,0.)).r,texture2D(uTex,cu).g,texture2D(uTex,cu-vec2(ca,0.)).b);
+      if(uVidMix>0.){vec2 cv=cover(uv,uSize,uVidSize,0.);vec3 v=vec3(texture2D(uVid,cv+vec2(ca,0.)).r,texture2D(uVid,cv).g,texture2D(uVid,cv-vec2(ca,0.)).b);c=mix(c,v,uVidMix);}
+      c=mix(vec3(.078,.078,.086),c,uOk);
+      c*=.86+.14*uHover;
+      float a=uReveal>=.999?1.:1.-smoothstep(-.012,.012,-dd);
+      c*=mix(.55,1.,smoothstep(0.,.25,dd)+step(.999,uReveal));
+      vec2 p=(vUv-.5)*uSize;vec2 q=abs(p)-uSize*.5+uR;float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;
+      float corner=1.-smoothstep(-1.,.5,sd);
+      gl_FragColor=vec4(c,corner*a);}`;
+  const cardVS=`varying vec2 vUv;uniform float uVel,uHover;uniform vec2 uSize;void main(){vUv=uv;vec3 p=position;
+      p.y+=sin(uv.x*3.14159)*clamp(uVel,-40.,40.)*.7/uSize.y;
+      p.x+=sin(uv.y*3.14159)*clamp(uVel,-60.,60.)*.0/uSize.x;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+  const items=[].map(el=>{
+    const p=P.find(x=>x.s===el.dataset.s);
+    const mat=new THREE.ShaderMaterial({vertexShader:cardVS,fragmentShader:cardFS,transparent:true,depthTest:false,
+      uniforms:{uTex:{value:blank},uVid:{value:blank},uImg:{value:new THREE.Vector2(4,3)},uVidSize:{value:new THREE.Vector2(16,9)},uSize:{value:new THREE.Vector2(1,1)},uMouse:{value:new THREE.Vector2(.5,.5)},
+        uHover:{value:0},uReveal:{value:0},uTime:{value:0},uVel:{value:0},uTop:{value:0},uR:{value:18*1},uVidMix:{value:0},uOk:{value:0}}});
+    const mesh=new THREE.Mesh(cardGeo,mat);mesh.renderOrder=2;scene.add(mesh);
+    const it={el,p,mat,mesh,loaded:false,loading:false,hover:0,ht:0,reveal:0,rt:0,mouse:new THREE.Vector2(.5,.5),mt:new THREE.Vector2(.5,.5),seen:false,video:el.querySelector('video'),vt:0,vmix:0,vtex:null};
+    el.addEventListener('pointerenter',()=>{it.ht=1;if(it.video){if(!it.video.src)it.video.src=it.video.dataset.src;it.video.play().then(()=>{if(!it.vtex){it.vtex=new THREE.VideoTexture(it.video);it.vtex.minFilter=THREE.LinearFilter;it.vtex.generateMipmaps=false;mat.uniforms.uVid.value=it.vtex}mat.uniforms.uVidSize.value.set(it.video.videoWidth||16,it.video.videoHeight||9);it.vt=1}).catch(()=>{})}});
+    el.addEventListener('pointerleave',()=>{it.ht=0;it.vt=0;it.mt.set(.5,.5);if(it.video)setTimeout(()=>{if(!it.vt)it.video.pause()},500)});
+    el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();it.mt.set((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)});
+    return it;
+  });
+  function loadCard(it){if(it.loading)return;it.loading=true;
+    loader.load(`${M}${it.p.s}/${it.p.cv}_t.webp`,t=>{t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;it.mat.uniforms.uTex.value=t;it.mat.uniforms.uImg.value.set(t.image.width,t.image.height);
+      it.mat.uniforms.uTop.value=t.image.height/t.image.width>1.4?1:0;it.loaded=true;it.mat.uniforms.uOk.value=1})}
+
+  /* ribbon: halftone gallery, colour revealed by cursor + trail */
+  const rbEl=$('#ribbon');const NT=RB.length,AC=4,AR=Math.ceil(NT/AC),TWp=640,THp=480;
+  const atlas=document.createElement('canvas');atlas.width=AC*TWp;atlas.height=AR*THp;
+  const actx=atlas.getContext('2d');actx.fillStyle='#141416';actx.fillRect(0,0,atlas.width,atlas.height);
+  const atlasTex=new THREE.CanvasTexture(atlas);atlasTex.minFilter=THREE.LinearFilter;atlasTex.generateMipmaps=false;
+  RB.forEach((p,i)=>{const im=new Image();im.onload=()=>{const c=i%AC,r=Math.floor(i/AC);const ri=im.width/im.height,rt=TWp/THp;
+    let sw=im.width,sh=im.height,sx=0,sy=0;if(ri>rt){sw=sh*rt;sx=(im.width-sw)/2}else{sh=sw/rt;sy=ri<.75?0:(im.height-sh)/2}
+    actx.drawImage(im,sx,sy,sw,sh,c*TWp,r*THp,TWp,THp);atlasTex.needsUpdate=true};im.src=`${M}${p.s}/${p.cv}_t.webp`});
+  const rbMat=new THREE.ShaderMaterial({vertexShader:VS,transparent:true,depthTest:false,
+    uniforms:{uAtlas:{value:atlasTex},uSize:{value:new THREE.Vector2(1,1)},uOff:{value:0},uMouse:{value:new THREE.Vector2(-999,-999)},uHover:{value:0},uTrail:{value:null},uRes:{value:new THREE.Vector2(W*DPR,H*DPR)},uDpr:{value:DPR},uTime:{value:0},uN:{value:NT},uGrid:{value:new THREE.Vector2(AC,AR)}},
+    fragmentShader:`varying vec2 vUv;uniform sampler2D uAtlas,uTrail;uniform vec2 uSize,uMouse,uRes,uGrid;uniform float uOff,uHover,uDpr,uTime,uN;${GLSL_NOISE}
+    vec3 at(float id,vec2 t){t=clamp(t,.002,.998);id=floor(id+.5);float r=floor((id+.5)/uGrid.x);float c=id-r*uGrid.x;return texture2D(uAtlas,vec2((c+t.x)/uGrid.x,1.-(r+1.-t.y)/uGrid.y)).rgb;}
+    void main(){vec2 px=vUv*uSize;
+      float th=uSize.y*.82,tw=th*4./3.,gap=22.,per=tw+gap;
+      float cx=(px.x-uSize.x*.5)/(uSize.x*.5);
+      float bend=1.-.16*cx*cx;
+      float hy=th*.5*bend;float ly=(px.y-uSize.y*.5)/hy;
+      float X=px.x+uOff;float k=floor(X/per);float lxp=X-k*per;
+      if(abs(ly)>1.||lxp>tw){gl_FragColor=vec4(0.);return;}
+      float id=k-uN*floor((k+.5)/uN);vec2 t=vec2(lxp/tw,ly*.5+.5);
+      vec2 q=abs((t-.5)*vec2(tw,2.*hy))-vec2(tw,2.*hy)*.5+14.;float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-14.;
+      float corner=1.-smoothstep(-1.,.5,sd);
+      /* reveal mask */
+      float dm=length(px-uMouse);
+      float spot=(1.-smoothstep(90.,230.,dm+ (noise(px*.02+uTime)*60.-30.)))*uHover;
+      float tr=texture2D(uTrail,gl_FragCoord.xy/uRes).r;
+      float m=clamp(spot+tr*1.7,0.,1.);
+      /* real colour with lens + rgb split */
+      vec2 lens=(px-uMouse)/max(dm,1.)*(1.-smoothstep(0.,230.,dm))*.035*uHover;
+      float ca=.006*m*(1.-m)*4.+.002*m;
+      vec3 real=vec3(at(id,t-lens+vec2(ca,0.)).r,at(id,t-lens).g,at(id,t-lens-vec2(ca,0.)).b);
+      /* halftone */
+      vec2 sp=gl_FragCoord.xy/uDpr;
+      vec2 rp=mat2(.7071,-.7071,.7071,.7071)*sp;float cell=7.;
+      vec2 f=fract(rp/cell)-.5;
+      float lum=dot(at(id,t),vec3(.299,.587,.114));
+      float r=sqrt(lum)*.64;
+      float dt=1.-smoothstep(r-.07,r+.03,length(f));
+      vec3 ink=mix(vec3(.34,.3,1.),vec3(.88,.9,.84),smoothstep(.2,.9,lum));ink=mix(ink,vec3(.784,1.,.18),smoothstep(.55,.8,lum)*(1.-smoothstep(.8,.95,lum))*.55);
+      vec3 ht=mix(vec3(.05,.05,.058),ink,dt);
+      /* scanline glitch on the reveal edge */
+      float band=smoothstep(.15,.5,m)*(1.-smoothstep(.5,.85,m));
+      vec3 col=mix(ht,real,smoothstep(.25,.75,m));
+      col+=vec3(.784,1.,.18)*band*.35*step(.5,fract(sp.y/3.));
+      float edge=smoothstep(0.,.1,vUv.x)*smoothstep(1.,.9,vUv.x);
+      gl_FragColor=vec4(col,corner*edge);}`});
+  const rb=new THREE.Mesh(new THREE.PlaneGeometry(1,1),rbMat);rb.renderOrder=2;scene.add(rb);
+  let rbOff=0,rbHov=0,rbHt=0;const rbM=new THREE.Vector2(-999,-999),rbMt=new THREE.Vector2(-999,-999);
+  rbEl.addEventListener('pointerenter',()=>{rbHt=1;setCursor(true)});
+  rbEl.addEventListener('pointerleave',()=>{rbHt=0;setCursor(false)});
+  rbEl.addEventListener('pointermove',e=>{const r=rbEl.getBoundingClientRect();rbMt.set(e.clientX-r.left,r.height-(e.clientY-r.top));if(rbM.x<-900)rbM.copy(rbMt)});
+  rbEl.addEventListener('click',e=>{const r=rbEl.getBoundingClientRect();const th=r.height*.82,tw=th*4/3,per=tw+22;const X=e.clientX-r.left+rbOff;const k=Math.floor(X/per);if(X-k*per>tw)return;const id=((k%NT)+NT)%NT;openP(RB[id].s)});
+
+  /* glass headline with caustics */
+  const gEl=$('#glassH');
+  const mkC=()=>document.createElement('canvas');const gA=mkC(),gB=mkC(),gC=mkC();
+  const gTexM=new THREE.CanvasTexture(gA),gTexH=new THREE.CanvasTexture(gB),gTexG=new THREE.CanvasTexture(gC);[gTexM,gTexH,gTexG].forEach(t=>{t.minFilter=THREE.LinearFilter;t.generateMipmaps=false});
+  const PADX=.06,PADT=.12,PADB=.42,GS=1.5;let gKey='';let gLet=[];const gBox=[...Array(24)].map(()=>new THREE.Vector4(0,0,0,0)),gTr=[...Array(24)].map(()=>new THREE.Vector4(0,1,0,0));
+  function drawGlass(){const r=gEl.getBoundingClientRect();const cs=getComputedStyle(gEl);const key=r.width+'x'+r.height+gEl.innerHTML+cs.fontSize;if(key===gKey||r.width<10)return;gKey=key;
+    const w=r.width*(1+2*PADX),h=r.height*(1+PADT+PADB);gA.width=gB.width=gC.width=Math.round(w*GS);gA.height=gB.height=gC.height=Math.round(h*GS);
+    const x=gA.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,gA.width,gA.height);x.fillStyle='#fff';
+    const fs=parseFloat(cs.fontSize)*GS;x.font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`;try{x.letterSpacing=(parseFloat(cs.letterSpacing)||0)*GS+'px'}catch(e){}
+    x.textAlign='center';x.textBaseline='alphabetic';
+    const lines=gEl.innerHTML.split(/<br\s*\/?>/i).map(l=>{const d=document.createElement('div');d.innerHTML=l;return d.textContent.toUpperCase()});
+    const lh=parseFloat(cs.lineHeight)*GS||fs*.92;const top=r.height*PADT*GS;const cx=gA.width/2;
+    gLet=[];x.textAlign='left';const lsp=(parseFloat(cs.letterSpacing)||0)*GS;
+    gMat.uniforms.uLn.value.set(1-top/gA.height,lh/gA.height);
+    lines.forEach((l,i)=>{const chars=[...l];const ws=chars.map(ch=>x.measureText(ch).width+lsp);const tw=ws.reduce((a,b)=>a+b,0)-lsp;let px=cx-tw/2;const by=top+lh*i+lh*.8;
+      chars.forEach((ch,k)=>{x.fillText(ch,px,by);if(ch.trim()){const y0=by-fs*.82,y1=by+fs*.08;gLet.push({b:[px/gA.width,1-y1/gA.height,(px+ws[k])/gA.width,1-y0/gA.height],k:0,lift:0})}px+=ws[k]})});
+    gLet=gLet.slice(0,24);
+    const y=gB.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,gB.width,gB.height);y.filter=`blur(${Math.max(1.5,fs*.022)}px)`;y.drawImage(gA,0,0);y.filter='none';
+    const z=gC.getContext('2d');z.fillStyle='#000';z.fillRect(0,0,gC.width,gC.height);z.filter=`blur(${fs*.09}px)`;z.drawImage(gA,0,0);z.filter='none';
+    gTexM.needsUpdate=true;gTexH.needsUpdate=true;gTexG.needsUpdate=true;gMat.uniforms.uPx.value.set(1/gA.width,1/gA.height)}
+  const gMat=new THREE.ShaderMaterial({vertexShader:VS,transparent:true,depthTest:false,
+    uniforms:{uLn:{value:new THREE.Vector2(.8,.4)},uM:{value:gTexM},uH:{value:gTexH},uG:{value:gTexG},uPx:{value:new THREE.Vector2(.001,.001)},uT:{value:0},uMouse:{value:new THREE.Vector2()},uAsp:{value:2},uBox:{value:gBox},uTr:{value:gTr},uN:{value:0},uMA:{value:0},uMB:{value:0},uMix:{value:1}},
+    fragmentShader:`varying vec2 vUv;uniform sampler2D uM,uH,uG;uniform vec2 uPx,uMouse;uniform float uT,uAsp;uniform vec4 uBox[24],uTr[24];uniform int uN,uMA,uMB;uniform float uMix;uniform vec2 uLn;
+    vec2 xf(vec2 uv,int i){vec4 b=uBox[i],t=uTr[i];vec2 c=(b.xy+b.zw)*.5;vec2 d=uv-c-vec2(0.,t.x);d.x*=uAsp;float cs=cos(-t.z),sn=sin(-t.z);d=mat2(cs,sn,-sn,cs)*d;d.x/=uAsp;return c+d/t.y;}
+    bool inb(vec2 p,vec4 b){return p.x>b.x&&p.x<b.z&&p.y>b.y-.03&&p.y<b.w+.03;}
+    float H(vec2 p){return texture2D(uH,p).r;}
+    float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+    vec3 env(vec2 p){p.x*=uAsp*.5;
+      vec3 c=vec3(.03,.03,.04);
+      c+=vec3(.784,1.,.18)*smoothstep(.22,0.,abs(p.y-.25-sin(p.x*1.6+uT*.5)*.18))*.9;
+      c+=vec3(.34,.3,1.)*smoothstep(.3,0.,abs(p.y+.35-cos(p.x*1.2-uT*.4)*.2))*.9;
+      c+=vec3(1.)*smoothstep(.12,0.,abs(p.x-uMouse.x*.8-.3))*smoothstep(.9,.2,abs(p.y-.6))*.8;
+      c+=vec3(1.,.55,.3)*smoothstep(.25,0.,length(p-vec2(-.7+uMouse.x*.2,.1)))*.5;
+      return c;}
+    vec3 sky(vec3 r){float y=r.y;vec3 top=mix(vec3(.55,.62,.75),vec3(1.),smoothstep(.15,.9,y));vec3 gnd=mix(vec3(.25,.2,.17),vec3(.04),smoothstep(-.05,-.7,y));
+      vec3 c=y>0.?top:gnd;c=mix(vec3(.02),c,smoothstep(0.,.06,abs(y)));c+=vec3(1.)*smoothstep(.97,1.,dot(normalize(r),normalize(vec3(-.5,.6,.6))))*3.;
+      c+=vec3(1.)*smoothstep(.06,0.,abs(r.x-.55))*step(.1,y)*1.2;return c;}
+    float caus(vec2 p){p*=7.;float t=uT*.7;for(int i=0;i<3;i++){p+=vec2(sin(p.y*1.2+t),cos(p.x*1.1-t*.8))*.6;}return pow(1.-abs(sin(p.x)*sin(p.y)),7.);}
+    void main(){vec2 uv0=vUv;vec2 uv=uv0;float m=0.,kk=0.,rot=0.;
+      for(int i=0;i<24;i++){if(i>=uN)break;vec2 p=xf(uv0,i);if(!inb(p,uBox[i]))continue;float a=texture2D(uM,p).r;if(a>m+.02||(a>.5&&uTr[i].w>kk)){m=a;uv=p;kk=uTr[i].w;rot=uTr[i].z;}}
+      if(uN==0){m=texture2D(uM,uv0).r;uv=uv0;}
+      float e=2.;vec2 g=vec2(H(uv+vec2(uPx.x*e,0.))-H(uv-vec2(uPx.x*e,0.)),H(uv+vec2(0.,uPx.y*e))-H(uv-vec2(0.,uPx.y*e)));
+      vec3 n=normalize(vec3(-g*4.5,1.));
+      float h=H(uv);
+      vec2 q=(uv-.5)*2.;
+      vec3 L=normalize(vec3(uMouse.x*1.2-.4,uMouse.y*1.2+.6,1.));
+      vec2 rr=q+n.xy*.55;float ds=.05*(1.-n.z+.15);
+      vec3 col=vec3(env(rr+n.xy*ds).r,env(rr).g,env(rr-n.xy*ds).b);
+      float fr=pow(1.-n.z,1.6);
+      vec3 R_=reflect(vec3(0.,0.,-1.),n);
+      float sp=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),60.);
+      float sp2=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),8.);
+      float dif=max(dot(n,L),0.);
+      vec3 M[2];vec3 Cc[2];float GLW[2];
+      float lf=clamp(fract((uLn.x-uv.y)/uLn.y)*1.15-.05,0.,1.);vec3 Rv=normalize(vec3(n.x*1.6+q.x*.15,mix(.85,-.55,lf)+n.y*1.4,.6));
+      float gw=texture2D(uG,uv).r;
+      for(int j=0;j<2;j++){int k=j==0?uMA:uMB;vec3 o;vec3 cc;float gK=0.;
+        if(k==0){/* glass */vec3 inner=vec3(env(rr+n.xy*ds*2.).r,env(rr).g,env(rr-n.xy*ds*2.).b);o=inner*.8+vec3(.1,.11,.13)*(1.-h)+vec3(.05,.06,.08)
+            +sky(Rv)*fr*.55+vec3(1.)*sp*1.6+vec3(.75,.85,1.)*sp2*.15+vec3(1.,1.,.95)*caus(uv*vec2(uAsp,1.)+n.xy*.4)*.18*h;
+          o*=mix(vec3(1.),vec3(.85,.93,1.),h*.6);cc=vec3(1.,1.,.92)*.7;}
+        else if(k==1){/* chrome */o=sky(Rv)*.95;o=mix(o,o*vec3(.9,.95,1.05),.5)+vec3(1.)*sp*1.8;o*=.75+.25*n.z;cc=vec3(.8,.85,.95)*.4;}
+        else if(k==2){/* gold */vec3 e=sky(Rv);float l=dot(e,vec3(.33));o=vec3(1.,.72,.28)*l*1.15+vec3(1.,.86,.55)*pow(l,3.)*.6+vec3(1.,.95,.8)*sp*1.6;o*=.8+.2*n.z;cc=vec3(1.,.72,.28)*.6;}
+        else if(k==3){/* fire */vec2 fp=uv*vec2(uAsp,1.)*1.3;float f1=caus(fp*.6+vec2(0.,-uT*.45)),f2=caus(fp*1.4+vec2(.3,-uT*.8)),f3=noise(fp*5.+vec2(0.,-uT*2.));
+          float heat=clamp(h*.6+f1*.4+f2*.3+f3*.25,0.,1.3);
+          o=mix(vec3(.35,.02,.0),vec3(1.,.28,.02),smoothstep(.15,.55,heat));o=mix(o,vec3(1.,.72,.12),smoothstep(.55,.9,heat));o=mix(o,vec3(1.,.98,.85),smoothstep(.9,1.25,heat));o*=1.5;
+          gK=1.;cc=vec3(1.,.4,.06);}
+        else if(k==4){/* water */vec2 wv=vec2(noise(uv*vec2(uAsp,1.)*7.+uT*.6),noise(uv*vec2(uAsp,1.)*7.-uT*.5))-.5;vec3 nn=normalize(n+vec3(wv*.6,0.));
+          vec3 e=env(q+nn.xy*.9);float c1=caus(uv*vec2(uAsp,1.)*1.8+vec2(uT*.1,0.)+nn.xy*.6);
+          o=mix(vec3(.01,.12,.28),vec3(.05,.45,.85),h*.8+.1)+e*.35+vec3(.75,.95,1.)*c1*.5+sky(reflect(vec3(0.,0.,-1.),nn))*pow(1.-nn.z,1.5)*.5+vec3(1.)*pow(max(dot(reflect(-L,nn),vec3(0.,0.,1.)),0.),80.)*1.8;
+          o+=vec3(.9,1.,1.)*smoothstep(.55,.95,1.-h)*m*.25;cc=vec3(.3,.75,1.)*.85;}
+        else if(k==5){/* ice */float v=noise(uv*vec2(uAsp,1.)*18.);float crack=smoothstep(.04,0.,abs(v-.5))*.8+smoothstep(.03,0.,abs(noise(uv*vec2(uAsp,1.)*7.+3.)-.5))*.6;
+          float fz=hash(floor(uv*vec2(uAsp,1.)*220.))*.12;o=mix(vec3(.45,.68,.88),vec3(.92,.98,1.),h*.5+fr*.6+fz)+col*.18+vec3(1.)*crack*.55+vec3(1.)*sp*1.3+sky(Rv)*fr*.3;cc=vec3(.7,.88,1.)*.55;}
+        else if(k==6){/* hologram */float ang=dot(n,normalize(vec3(uMouse*.6,1.)));float th=ang*2.6+uv.x*1.2+uT*.15;vec3 tf=.5+.5*cos(6.2832*(th+vec3(0.,.33,.67)));
+          float glit=step(.985,hash(floor(uv*vec2(uAsp,1.)*260.)+floor(uT*6.)))*1.6;o=tf*(.55+fr*.8)+sky(Rv)*.25+vec3(1.)*(sp*1.5+glit);o*=.85+.15*sin(gl_FragCoord.y*1.3);cc=tf*.6;}
+        else if(k==7){/* plastic (candy) */vec3 base=vec3(.784,1.,.18);float sss=h*.35;o=base*(.22+.7*dif+sss)+vec3(1.)*pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),30.)*.75+vec3(1.)*fr*.18;cc=base*.4;}
+        else if(k==8){/* neon */float core=smoothstep(.55,.95,h);vec3 nc=vec3(1.,.2,.75);o=mix(nc*.35,vec3(1.,.85,.97),core)*1.6+nc*fr*.4;gK=1.;cc=nc*.9;}
+        else if(k==10){/* green wireframe */vec2 gp=uv*vec2(uAsp,1.)*48.;gp+=n.xy*h*2.2;gp.y+=h*2.6;
+          vec2 gd=.5-abs(fract(gp)-.5);float dg=.5-abs(fract(gp.x+gp.y)-.5);
+          float ln=max(1.-smoothstep(.0,.09,min(gd.x,gd.y)),(1.-smoothstep(.0,.07,dg))*.55);
+          float iso=1.-smoothstep(.0,.06,.5-abs(fract(h*7.)-.5));float edge=smoothstep(.15,.4,m)*(1.-smoothstep(.45,.85,m));
+          float scan=exp(-pow((fract(uv.y*.9-uT*.18)-.5)*14.,2.));
+          vec3 g=vec3(.22,1.,.36);o=g*.035+g*ln*(.55+.45*h)+g*iso*.4+vec3(.75,1.,.8)*edge*1.2+g*scan*(.25+ln*.8);
+          o*=.85+.15*sin(gl_FragCoord.y*2.);gK=1.;cc=g*.75;}
+        else{/* liquid metal */vec2 rp=uv*vec2(uAsp,1.);float rip=sin(length(rp-vec2(uAsp*.5+uMouse.x*.3,.5))*28.-uT*3.)*.5+noise(rp*4.+uT*.4)-.5;vec3 nn=normalize(n+vec3(rip*.18,rip*.12,0.));
+          vec3 e=sky(normalize(vec3(nn.x*1.6+q.x*.15,mix(.85,-.55,lf)+nn.y*1.4,.6)));o=e*vec3(.92,.95,1.)+vec3(1.)*pow(max(dot(reflect(-L,nn),vec3(0.,0.,1.)),0.),90.)*2.;cc=vec3(.8,.85,.95)*.35;}
+        M[j]=o;Cc[j]=cc;GLW[j]=gK;}
+
+      float wipe=smoothstep(uMix*1.3-.15,uMix*1.3+.05,uv.x*.8+noise(uv*vec2(uAsp,1.)*6.)*.2);
+      vec3 gl=mix(M[0],M[1],wipe);vec3 castC=mix(Cc[0],Cc[1],wipe);float glowK=mix(GLW[0],GLW[1],wipe);
+      float edgeW=wipe*(1.-wipe)*4.;gl+=vec3(1.)*edgeW*.35*step(.001,uMix)*step(uMix,.999);
+      /* caustics cast below the letters */
+      vec2 off=vec2(-uMouse.x*.025+.01,.1+uMouse.y*.02);
+      float sr=0.,sg=0.,sb=0.;
+      for(int i=0;i<24;i++){if(i>=uN)break;vec2 p1=xf(uv0+off*1.08,i),p2=xf(uv0+off,i),p3=xf(uv0+off*.92,i);
+        if(inb(p1,uBox[i]))sr=max(sr,H(p1));if(inb(p2,uBox[i]))sg=max(sg,H(p2));if(inb(p3,uBox[i]))sb=max(sb,H(p3));}
+      if(uN==0){sr=H(uv0+off*1.08);sg=H(uv0+off);sb=H(uv0+off*.92);}
+      float cn=caus(uv*vec2(uAsp,1.)*.9)*.75+.18;
+      vec3 cs=vec3(sr,sg,sb)*cn*castC;
+      float ca=max(max(cs.r,cs.g),cs.b)*(1.-m);
+      vec3 glowC=castC*gw*1.4*glowK*(1.-m);
+      vec3 outc=mix(cs+glowC,gl,m);
+      float ga=max(max(glowC.r,glowC.g),glowC.b);
+      gl_FragColor=vec4(outc,max(m,max(ca*.9,ga)));}`});
+  const gMesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),gMat);gMesh.renderOrder=3;scene.add(gMesh);
+  const gM=new THREE.Vector2();let gMat_i=0,gMix=1;
+  const MATN={ru:['Стекло','Хром','Золото','Огонь','Вода','Лёд','Голограмма','Пластик','Неон','Жидкий металл','Wireframe'],en:['Glass','Chrome','Gold','Fire','Water','Ice','Hologram','Plastic','Neon','Liquid metal','Wireframe']};
+  const matLbl=$('#matName');const setMatLbl=()=>{if(matLbl)matLbl.innerHTML=`<b>${MATN[L][gMat_i]}</b> · ${L==='ru'?'нажми на текст':'click the text'}`};setMatLbl();
+
+  if(0)gEl.addEventListener('click',()=>{gMat.uniforms.uMB.value=gMat_i;gMat_i=(gMat_i+1)%11;gMat.uniforms.uMA.value=gMat_i;gMix=0;setMatLbl()});
+  document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setTimeout(setMatLbl,0)));
+  document.fonts&&document.fonts.ready.then(()=>{gKey='';drawGlass()});
+
+  /* post */
+  const postMat=new THREE.ShaderMaterial({vertexShader:VS_FS,uniforms:{uScene:{value:sceneRT.texture},uTrail:{value:null},uTime:{value:0},uVel:{value:0},uRes:{value:new THREE.Vector2(W*DPR,H*DPR)},uLens:{value:new THREE.Vector3(-999,-999,0)},uLensA:{value:0},uHeroLine:{value:0}},
+    fragmentShader:`varying vec2 vUv;uniform sampler2D uScene,uTrail;uniform float uTime,uVel,uLensA,uHeroLine;uniform vec2 uRes;uniform vec3 uLens;
+    float tr(vec2 p){return texture2D(uTrail,p).r;}
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec2 uv=vUv;float e=1./256.;
+      float fx=1.-step(uHeroLine,gl_FragCoord.y);
+      float t=tr(uv)*fx;
+      vec2 g=vec2(tr(uv+vec2(e,0.))-tr(uv-vec2(e,0.)),tr(uv+vec2(0.,e))-tr(uv-vec2(0.,e)));
+      uv-=g*.09*fx;
+      vec2 dir=vUv-.5;
+      float ca=(t*.010+min(abs(uVel),30.)*.00012+.0012*dot(dir,dir))*fx;
+      vec2 o=normalize(dir+1e-5)*ca;
+      vec3 c=vec3(texture2D(uScene,uv+o).r,texture2D(uScene,uv).g,texture2D(uScene,uv-o).b);
+      c+=vec3(.784,1.,.18)*smoothstep(.15,.9,t)*.05;
+      c*=1.-dot(dir,dir)*.45*fx;
+      c+=(h(vUv*uRes+fract(uTime)*91.)-.5)*.07*fx;
+      /* glass lens with caustics */
+      vec2 d=gl_FragCoord.xy-uLens.xy;float R=max(uLens.z,1.);float r=length(d)/R;
+      if(uLensA>.01){
+        float sh=smoothstep(1.25,1.,r)*(1.-smoothstep(.98,1.02,r));c*=1.-.35*sh*uLensA;
+        if(r<1.02){
+          float z=sqrt(max(0.,1.-r*r));
+          vec2 dn=d/R;
+          vec2 rp=uLens.xy-d*(.5+1.1*(1.-z));
+          vec2 off=dn*R*(.04+.14*r*r);
+          vec3 g=vec3(texture2D(uScene,(rp+off)/uRes).r,texture2D(uScene,rp/uRes).g,texture2D(uScene,(rp-off)/uRes).b);
+          g=g*1.1+.02;
+          vec2 fp=uLens.xy+dn*R*(2.6-1.3*r);
+          vec3 refl=texture2D(uScene,clamp(fp/uRes,0.,1.)).rgb;
+          float fr=pow(clamp(r,0.,1.),2.6);
+          g=mix(g,refl*1.15+.06,fr*.6);
+          vec2 cp=dn*3.4;float t=uTime*.9;
+          for(int i=0;i<3;i++){cp+=vec2(sin(cp.y*1.3+t),cos(cp.x*1.1-t*.8))*.55;}
+          float cs=pow(1.-abs(sin(cp.x)*sin(cp.y)),8.);
+          g+=vec3(1.,1.,.92)*cs*.32*(.35+.65*z);
+          g+=vec3(.784,1.,.18)*cs*.07;
+          g+=vec3(1.)*exp(-dot(dn-vec2(-.36,.42),dn-vec2(-.36,.42))*18.)*.85;
+          g+=vec3(1.)*exp(-dot(dn-vec2(.44,-.5),dn-vec2(.44,-.5))*45.)*.25;
+          float rim=smoothstep(.86,.985,r)*(1.-smoothstep(.985,1.02,r));
+          g+=vec3(.92,1.,.8)*rim*.5;
+          g*=1.-.25*smoothstep(.7,.95,r)*(1.-smoothstep(.95,1.,r));
+          float a=(1.-smoothstep(.985,1.02,r))*uLensA;
+          c=mix(c,g,a);
+        }
+      }
+      gl_FragColor=vec4(c,1.);}`});
+  const postScene=new THREE.Scene();postScene.add(new THREE.Mesh(fsGeo,postMat));
+
+  /* resize */
+  function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);
+    cam.left=-W/2;cam.right=W/2;cam.top=H/2;cam.bottom=-H/2;cam.updateProjectionMatrix();
+    sceneRT.setSize(W*DPR,H*DPR);mRT.setSize(W*DPR,innerHeight*DPR);TH=Math.round(TW*H/W);trA.setSize(TW,TH);trB.setSize(TW,TH);
+    trailMat.uniforms.uAsp.value=W/H;bgMat.uniforms.uRes.value.set(W*DPR,H*DPR);rbMat.uniforms.uRes.value.set(W*DPR,H*DPR);postMat.uniforms.uRes.value.set(W*DPR,H*DPR)}
+  addEventListener('resize',resize);
+
+  /* trail input */
+  let pmx=-1,pmy=-1,str=0,tmx=-1,tmy=-1;
+  addEventListener('pointermove',e=>{tmx=e.clientX/W;tmy=1-e.clientY/H});
+  addEventListener('touchmove',e=>{const t=e.touches[0];tmx=t.clientX/W;tmy=1-t.clientY/H},{passive:true});
+
+  function place(mesh,r){mesh.position.set(r.left+r.width/2-W/2,H/2-(r.top+r.height/2),0);mesh.scale.set(r.width,r.height,1)}
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  let last=performance.now(),svel=0,intro=0,scrollY0=0,lensR=24,lensA=0;
+  function frame(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;const time=now/1000;
+    svel=lerp(svel,vel,.12);
+    /* trail */
+    if(tmx>=0){const sp=pmx<0?0:Math.hypot(tmx-pmx,tmy-pmy);str=lerp(str,Math.min(sp*14,.55),.3);pmx=tmx;pmy=tmy}
+    trailMat.uniforms.uPrev.value=trA.texture;trailMat.uniforms.uMouse.value.set(tmx,tmy);trailMat.uniforms.uStr.value=str;
+    renderer.setRenderTarget(trB);renderer.render(trailScene,fsCam);[trA,trB]=[trB,trA];
+    /* bg */
+    bg.scale.set(W,H,1);bg.position.set(0,0,0);
+    bgMat.uniforms.uTime.value=time;bgMat.uniforms.uScroll.value=scrollY;bgMat.uniforms.uTrail.value=trA.texture;
+    /* hero water pool */
+    const hr=heroEl.getBoundingClientRect();
+    hero.visible=false;
+    postMat.uniforms.uHeroLine.value=Math.max(0,(H-hr.bottom))*DPR;
+    if(hero.visible){place(hero,hr);
+      {const tw=Math.round(hr.width*DPR),th=Math.round(hr.height*DPR);if(mRT.width!==tw||mRT.height!==th)mRT.setSize(tw,th)}
+      idle+=dt;if(!dragT&&idle>3){txtT.x=Math.sin(time*.13)*.55;txtT.z=Math.sin(time*.09)*.25}
+      dropT+=dt;if(dropT>.9){dropT=0;drops.push([(Math.random()*2-1)*PX*.92,(Math.random()*2-1)*.92,.03,.005])}
+      txtOld.copy(txtP);const kk=1-Math.exp(-dt*(dragT?6:1.6));txtP.x+=(txtT.x-txtP.x)*kk;txtP.z+=(txtT.z-txtP.z)*kk;txtP.y=.1+Math.sin(time*1.05)*.035;
+      txt.position.copy(txtP);txt.rotation.set(Math.sin(time*.8)*.02,Math.sin(time*.37)*.03,Math.sin(time*.6)*.012);
+      /* simulation */
+      for(const d of drops.splice(0,8)){const u=sDrop.m.uniforms;u.uC.value.set(d[0],d[1]);u.uR.value=d[2];u.uS.value=d[3];simStep(sDrop)}
+      sObj.m.uniforms.uO.value.copy(txtOld);sObj.m.uniforms.uN.value.copy(txtP);simStep(sObj);
+      simStep(sUpd);simStep(sUpd);simStep(sNor);
+      U0.uWater.value=wA.texture;
+      renderer.setRenderTarget(causRT);renderer.setClearColor(0x000000,1);renderer.clear();renderer.render(causScene,fsCam);
+      /* camera framed like the reference: front view, just above the waterline */
+      const asp=hr.width/hr.height;pCam.aspect=asp;pCam.fov=asp<1?52:40;const hf=2*Math.atan(Math.tan(pCam.fov*Math.PI/360)*asp);
+      const dist=Math.max(PX*(asp<1?.78:1.02)/Math.tan(hf/2),2.6)+1.;
+      pCam.position.set(camM.x*.35,1.05+camM.y*.12,dist);pCam.lookAt(0,asp<1?-1.55:-.62,0);pCam.updateProjectionMatrix();
+      renderer.setRenderTarget(mRT);renderer.render(pScene,pCam);
+    }
+    /* cards */
+    for(const it of items){
+      const r=it.el.getBoundingClientRect();
+      const on=r.width>0&&r.bottom>-100&&r.top<H+100;
+      it.mesh.visible=on;
+      if(r.width>0&&r.top<H*2&&r.bottom>-H)loadCard(it);
+      if(!on)continue;
+      if(!it.seen&&r.top<H*.92){it.seen=true;it.rt=1}
+      if(it.loaded&&it.rt)it.reveal=Math.min(1,it.reveal+dt*.85);
+      it.hover=lerp(it.hover,it.ht,.08);it.mouse.lerp(it.mt,.1);it.vmix=lerp(it.vmix,it.vt,.08);
+      place(it.mesh,r);const u=it.mat.uniforms;
+      u.uSize.value.set(r.width,r.height);u.uHover.value=it.hover;u.uMouse.value.copy(it.mouse);u.uReveal.value=it.reveal;
+      u.uTime.value=time;u.uVel.value=svel;u.uVidMix.value=it.vmix;
+    }
+    /* glass headline */
+    {const r=gEl.getBoundingClientRect();gMesh.visible=false;
+     if(gMesh.visible){drawGlass();const w=r.width*(1+2*PADX),h=r.height*(1+PADT+PADB);
+       place(gMesh,{left:r.left-r.width*PADX,top:r.top-r.height*PADT,width:w,height:h});
+       gM.lerp(new THREE.Vector2((mx-(r.left+r.width/2))/(r.width/2),-(my-(r.top+r.height/2))/(r.height)),.06);gM.clampScalar(-1.5,1.5);
+       gMat.uniforms.uMouse.value.copy(gM);gMat.uniforms.uT.value=time;gMat.uniforms.uAsp.value=w/h;
+       gMat.uniforms.uN.value=0;gMix=Math.min(1,gMix+dt*.9);gMat.uniforms.uMix.value=gMix}}
+    /* ribbon */
+    {const r=rbEl.getBoundingClientRect();rb.visible=false;
+     rbOff+=dt*(55+Math.min(Math.abs(svel),80)*9)*(svel<0?-1:1)*(rbHt?.35:1);
+     if(rb.visible){place(rb,r);const u=rbMat.uniforms;u.uSize.value.set(r.width,r.height);rbHov=lerp(rbHov,rbHt,.07);rbM.lerp(rbMt,.18);
+       u.uMouse.value.copy(rbM);u.uHover.value=rbHov;u.uOff.value=rbOff;u.uTrail.value=trA.texture;u.uTime.value=time;}}
+    renderer.setRenderTarget(sceneRT);renderer.render(scene,cam);
+    lensR=lerp(lensR,cu.classList.contains('big')?66:24,.14);const overGrid=!!document.querySelector('#grid:hover');document.body.classList.toggle('ongrid',overGrid);lensA=lerp(lensA,(pointerIn&&!touch&&!overGrid)?1:0,.25);
+    postMat.uniforms.uLens.value.set(cx*DPR,(H-cy)*DPR,lensR*DPR);postMat.uniforms.uLensA.value=lensA;
+    postMat.uniforms.uTrail.value=trA.texture;postMat.uniforms.uTime.value=time;postMat.uniforms.uVel.value=svel;
+    renderer.setRenderTarget(null);renderer.render(postScene,fsCam);
+  }
+  document.body.classList.add('gl');
+  return{frame,refilter(){items.forEach(it=>{if(!it.el.classList.contains('hide')){it.reveal=0;it.seen=false;it.rt=0}})}};
+}
+let GLi=null;
+try{GLi=initGL()}catch(e){console.error(e);GLi=null;document.body.classList.remove('gl')}
+window.GL=GLi;
+
+/* ---------- main loop ---------- */
+const hdr=$('#hdr');
+let lastT=performance.now(),slideTimer=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  lenis&&lenis.raf(now);
+  const dt=(now-lastT)/1000;lastT=now;
+  cx+=(mx-cx)*.2;cy+=(my-cy)*.2;cu.style.transform=`translate(${cx}px,${cy}px)`;
+  if(cur||document.hidden)return;
+  hdr.classList.toggle('solid',scrollY>40);
+  const lw=document.querySelectorAll('#lead .w');if(lw.length){const r=$('#lead').getBoundingClientRect();const pr=Math.max(0,Math.min(1,(innerHeight*.85-r.top)/(r.height+innerHeight*.35)));const k=Math.floor(pr*lw.length);lw.forEach((w,i)=>w.classList.toggle('on',i<=k))}
+  if(GLi){try{GLi.frame(now)}catch(e){console.error(e);GLi=null;window.GL=null;document.body.classList.remove('gl')}}
+  if(now-slideT0>SLIDE_MS){hi=(hi+1)%HERO.length;showSlide()}
+  if(!lenis)vel*=.9;
+}
+if(!lenis)addEventListener('scroll',(()=>{let y=scrollY;return()=>{vel=scrollY-y;y=scrollY}})(),{passive:true});
+requestAnimationFrame(loop);
+setTimeout(()=>document.body.classList.add('ready'),150);
+route();
+}
+</script>
+</body>
+</html>
