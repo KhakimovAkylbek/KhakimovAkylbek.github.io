@@ -343,7 +343,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const touch=matchMedia('(hover:none)').matches;
 
 /* ---------- hero DOM (fallback + captions) ---------- */
-const HERO=[['gtr-r35','hero','Nissan GT-R R35'],['kazakh-chess','01','Kazakh Chess'],['ferrari-sf90-visualization','08','Ferrari SF90'],['imanum-3d','01','IMANUM 3D']];
+const HERO=[['gtr-r35','hero','Nissan GT-R R35'],['kazakh-chess','01','Kazakh Chess'],['ferrari-sf90-visualization','08','Ferrari SF90'],['imanum-3d','01','IMANUM 3D'],['bugatti-chiron','hero','Bugatti Chiron']];
 const sl=$('#slides');
 sl.innerHTML=HERO.map(h=>`<div class="slide" style="background-image:url(${M}${h[0]}/${h[1]}.webp)${h[1]==='hero'?';background-position:64% 40%':''}"></div>`).join('');
 let hi=0;const SLIDE_MS=6000;let slideT0=performance.now();
