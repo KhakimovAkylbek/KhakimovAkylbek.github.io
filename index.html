@@ -168,6 +168,9 @@ h2 sup{font-size:.35em;color:var(--acc);vertical-align:top;margin-left:6px}
 
 .card img,.card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 .card img{transition:transform .5s cubic-bezier(.16,1,.3,1)}.card:hover img{transform:scale(1.04)}
+.card img.duo{filter:url(#duo)}.card img.orig{opacity:0}
+.card.rev img.orig{opacity:1}
+@media (hover:none){.card img.duo{filter:none}.card img.orig{display:none}}
 .card video{opacity:0;transition:opacity .3s}.card.playing video{opacity:1}
 .card .meta{position:absolute;inset:auto 0 0;padding:12px 12px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent);z-index:2;transform:translateY(8px);opacity:.92;transition:transform .5s cubic-bezier(.16,1,.3,1),opacity .5s}
 .card:hover .meta{transform:none;opacity:1}
@@ -249,7 +252,6 @@ footer{display:flex;justify-content:space-between;color:var(--mute);font-size:13
       <div class="ct"><small data-i="cMail">Почта</small><a href="mailto:hakimov.akylbek@gmail.com">hakimov.akylbek@gmail.com</a><button class="cp" data-c="hakimov.akylbek@gmail.com" data-i="copy">Копировать</button></div>
       <div class="ct"><small data-i="cPhone">Телефон</small><a href="tel:+77478899042">+7 747 889 90 42</a><button class="cp" data-c="+77478899042" data-i="copy">Копировать</button></div>
       <div class="ct"><small>Behance</small><a href="https://www.behance.net/hakimov_cg" target="_blank" rel="noopener">behance.net/hakimov_cg ↗</a></div>
-      <div class="ct"><small>ArtStation</small><a href="https://www.artstation.com/akylbek" target="_blank" rel="noopener">artstation.com/akylbek ↗</a></div>
     </div>
     <footer><span>© 2026 Akylbek Hakimov</span><span data-i="foot">3D · CGI · Motion</span></footer>
   </div>
@@ -376,7 +378,7 @@ function renderFilters(){
 const grid=$('#grid');
 grid.innerHTML=P.map(p=>{
   const vid=p.i.find(x=>x[1]);
-  return `<article class="card" data-s="${p.s}" tabindex="0"><img loading="lazy" src="${M}${p.s}/${p.cv}_t.webp" alt="${esc(p.t)}">`+
+  return `<article class="card" data-s="${p.s}" tabindex="0"><img class="duo" loading="lazy" src="${M}${p.s}/${p.cv}_t.webp" alt="${esc(p.t)}"><img class="orig" loading="lazy" src="${M}${p.s}/${p.cv}_t.webp" alt="" aria-hidden="true">`+
    (vid?`<video muted loop playsinline preload="none" crossorigin="anonymous" data-src="${M}${p.s}/${vid[0]}.mp4"></video><span class="vid">▶ ${T[L].video}</span>`:'')+
    (p.live?`<span class="vid live"><b></b>${T[L].live}</span>`:'')+
    `<div class="meta"><div><h3>${esc(p.t)}</h3><div class="tags">${cats(p)}</div></div><span class="n">${p.live?'3D':p.i.length}</span></div></article>`}).join('');
@@ -442,9 +444,32 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',
 const cu=$('#cur');let mx=innerWidth/2,my=innerHeight/2,cx=mx,cy=my;
 function setCursor(b){cu.classList.toggle('big',b)}
 let pointerIn=false;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(e.pointerType==='mouse')pointerIn=true});document.documentElement.addEventListener('pointerleave',()=>pointerIn=false);
-cards.forEach(c=>{
-  c.addEventListener('pointerenter',()=>{const v=c.querySelector('video');if(v){if(!v.src)v.src=v.dataset.src;v.play().then(()=>c.classList.add('playing')).catch(()=>{})}});
-  c.addEventListener('pointerleave',()=>{const v=c.querySelector('video');if(v){v.pause();c.classList.remove('playing')}});
+/* duotone (blue → lime) grid + noise reveal of true colours on hover */
+const SVGNS='http://www.w3.org/2000/svg';
+const fx=document.createElementNS(SVGNS,'svg');fx.setAttribute('width','0');fx.setAttribute('height','0');fx.style.position='absolute';
+fx.innerHTML=`<defs><filter id="duo" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.008 0.05 0.784"/><feFuncG type="table" tableValues="0.13 0.36 1"/><feFuncB type="table" tableValues="0.19 0.32 0.18"/></feComponentTransfer></filter></defs>`;
+document.body.appendChild(fx);
+const NZ=new Map();
+function nzFilter(c,i){let f=NZ.get(c);if(f)return f;
+  const id='nz'+i;const el=document.createElementNS(SVGNS,'filter');el.setAttribute('id',id);el.setAttribute('x','0');el.setAttribute('y','0');el.setAttribute('width','1');el.setAttribute('height','1');el.setAttribute('color-interpolation-filters','sRGB');
+  el.innerHTML=`<feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="3" seed="${i*7+3}" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.3" result="na"/>
+  <feComponentTransfer in="na" result="m"><feFuncA class="fa" type="linear" slope="14" intercept="-14"/></feComponentTransfer>
+  <feComponentTransfer in="na" result="m2"><feFuncA class="fb" type="linear" slope="14" intercept="-13"/></feComponentTransfer>
+  <feComposite in="m2" in2="m" operator="arithmetic" k2="1" k3="-1" result="band"/>
+  <feFlood flood-color="#c8ff2e"/><feComposite in2="band" operator="in" result="glow"/>
+  <feComposite in="SourceGraphic" in2="m" operator="in" result="img"/>
+  <feMerge><feMergeNode in="img"/><feMergeNode in="glow"/></feMerge>`;
+  fx.querySelector('defs').appendChild(el);c.querySelector('img.orig').style.filter=`url(#${id})`;
+  f={fa:el.querySelector('.fa'),fb:el.querySelector('.fb'),p:0,t:0,raf:0};NZ.set(c,f);return f}
+function nzAnim(c,i,to){const f=nzFilter(c,i);f.t=to;c.classList.add('rev');if(f.raf)return;let last=performance.now();
+  const step=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const d=f.t-f.p;f.p+=Math.sign(d)*Math.min(Math.abs(d),dt*(f.t>f.p?1.9:2.6));
+    const th=1.05-f.p*1.15;f.fa.setAttribute('intercept',(-th*14).toFixed(3));f.fb.setAttribute('intercept',(-(th-.07)*14).toFixed(3));
+    if(Math.abs(f.t-f.p)>1e-3)f.raf=requestAnimationFrame(step);else{f.raf=0;if(f.p<=0)c.classList.remove('rev')}};
+  f.raf=requestAnimationFrame(step)}
+cards.forEach((c,i)=>{
+  c.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')nzAnim(c,i,1);const v=c.querySelector('video');if(v){if(!v.src)v.src=v.dataset.src;clearTimeout(c._vt);v.play().then(()=>{c._vt=setTimeout(()=>{if(c.matches(':hover'))c.classList.add('playing')},550)}).catch(()=>{})}});
+  c.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')nzAnim(c,i,0);const v=c.querySelector('video');clearTimeout(c._vt);if(v){v.pause();c.classList.remove('playing')}});
   c.addEventListener('click',()=>openP(c.dataset.s));
   c.addEventListener('keydown',e=>{if(e.key==='Enter')openP(c.dataset.s)});
 });
