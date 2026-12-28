@@ -304,6 +304,7 @@ body.gl:not(.lock) .cur span{position:absolute;left:1px;top:1px;transform:transl
 body.gl:not(.lock) .cur.big span{transform:translate(-50%,-50%) scale(1)}
 body.gl:not(.lock) .cur.big{width:2px;height:2px;margin:-1px 0 0 -1px}
 @media (hover:hover) and (pointer:fine){body.gl:not(.lock):not(.ongrid),body.gl:not(.lock):not(.ongrid) *{cursor:none!important}}
+@media (hover:hover) and (pointer:fine){body.gl:not(.lock):not(.ongrid) .hero,body.gl:not(.lock):not(.ongrid) .hero *{cursor:default!important}body.gl:not(.lock):not(.ongrid) .hero a,body.gl:not(.lock):not(.ongrid) .hero button{cursor:pointer!important}}
 body.ongrid .cur{opacity:0}
 @media (hover:none){.cur{display:none}.card{cursor:pointer}}
 @media (max-width:1240px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -1012,7 +1013,7 @@ function initGL(){
      if(rb.visible){place(rb,r);const u=rbMat.uniforms;u.uSize.value.set(r.width,r.height);rbHov=lerp(rbHov,rbHt,.07);rbM.lerp(rbMt,.18);
        u.uMouse.value.copy(rbM);u.uHover.value=rbHov;u.uOff.value=rbOff;u.uTrail.value=trA.texture;u.uTime.value=time;}}
     renderer.setRenderTarget(sceneRT);renderer.render(scene,cam);
-    lensR=lerp(lensR,cu.classList.contains('big')?66:24,.14);const overGrid=!!document.querySelector('#grid:hover');document.body.classList.toggle('ongrid',overGrid);lensA=lerp(lensA,(pointerIn&&!touch&&!overGrid)?1:0,.25);
+    lensR=lerp(lensR,cu.classList.contains('big')?66:24,.14);const overGrid=!!document.querySelector('#grid:hover')||(cy<document.getElementById('top').getBoundingClientRect().bottom);document.body.classList.toggle('ongrid',overGrid);lensA=lerp(lensA,(pointerIn&&!touch&&!overGrid)?1:0,.25);
     postMat.uniforms.uLens.value.set(cx*DPR,(H-cy)*DPR,lensR*DPR);postMat.uniforms.uLensA.value=lensA;
     postMat.uniforms.uTrail.value=trA.texture;postMat.uniforms.uTime.value=time;postMat.uniforms.uVel.value=svel;
     renderer.setRenderTarget(null);renderer.render(postScene,fsCam);
