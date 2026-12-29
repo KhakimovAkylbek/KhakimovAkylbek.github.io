@@ -290,6 +290,9 @@ footer{display:flex;justify-content:space-between;color:var(--mute);font-size:13
 .pgi img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.16,1,.3,1),filter .4s}
 .pgi:hover img{transform:scale(1.05)}.pgi::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 0 var(--acc);transition:box-shadow .3s}.pgi:hover::after{box-shadow:inset 0 0 0 2px var(--acc)}
 .pgi .vid{position:absolute;top:10px;left:10px}
+.pg.sp .pgi{aspect-ratio:auto}.pg.sp .spr{height:auto;aspect-ratio:var(--ar)}
+.spr{display:block;width:100%;height:100%;background-size:200% 200%;background-repeat:no-repeat}.pgi:hover .spr{transform:scale(1.05)}.spr{transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.spr.big{width:min(100%,calc((100vh - 120px) * var(--ar)));height:auto;aspect-ratio:var(--ar);border-radius:10px;animation:lbIn .45s cubic-bezier(.16,1,.3,1)}
 .lb{position:fixed;inset:0;z-index:8;background:rgba(4,4,5,.96);display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .lb.open{opacity:1;visibility:visible}
 .lb-st{width:calc(100% - 160px);height:calc(100% - 120px);display:grid;place-items:center}
@@ -441,7 +444,7 @@ function openP(s,push=true){
     B.innerHTML=`<div class="live-desc"><p>${esc(p.d[L])}</p><a class="pill" href="${p.l}" target="_blank" rel="noopener">${T[L].liveOpen}</a><small id="embst" hidden></small></div><div class="emb" id="emb" title="${esc(p.t)}"><a href="${p.l}" target="_blank" rel="noopener">${esc(p.t)} — ${T[L].liveOpen}</a></div>`;
     mountEmbed($('#emb'),p.l);
   } else if(p.i.length>1){
-    B.innerHTML=`<div class="pg">`+p.i.map(([f,v],k)=>`<button class="pgi${v?' v':''}" data-k="${k}" style="--d:${Math.min(k,18)*40}ms"><img loading="lazy" src="${M}${p.s}/${f}${v?'_t':''}.webp" alt="${esc(p.t)} ${k+1}">${v?`<span class="vid">▶ ${T[L].video}</span>`:''}</button>`).join('')+`</div>`;
+    B.innerHTML=`<div class="pg${p.sp?' sp':''}">`+p.i.map(([f,v],k)=>`<button class="pgi${v?' v':''}" data-k="${k}" style="--d:${Math.min(k,18)*40}ms">${p.sp?sprHTML(p,k):`<img loading="lazy" src="${M}${p.s}/${f}${v?'_t':''}.webp" alt="${esc(p.t)} ${k+1}">`}${v?`<span class="vid">▶ ${T[L].video}</span>`:''}</button>`).join('')+`</div>`;
     B.querySelectorAll('.pgi').forEach(b=>b.onclick=()=>lbOpen(p,+b.dataset.k));
     requestAnimationFrame(()=>B.querySelector('.pg')?.classList.add('in'));
   } else
@@ -454,9 +457,10 @@ function openP(s,push=true){
   lenis&&lenis.stop();setCursor(false);
   if(push&&location.hash!=='#'+s){skip=true;location.hash=s}
 }
+function sprHTML(p,k,big){const n=(k>>2)+1,j=k&3;return `<span class="spr${big?' big':''}" role="img" aria-label="${esc(p.t)} ${k+1}" style="background-image:url(${M}${p.s}/s${n}.webp);background-position:${j&1?100:0}% ${j&2?100:0}%;--ar:${p.sp[0]}/${p.sp[1]}"></span>`}
 let lbP=null,lbK=0;const lb=$('#lb');
 function lbShow(){const [f,v]=lbP.i[lbK];const src=`${M}${lbP.s}/${f}`;
-  $('#lbS').innerHTML=v?`<video src="${src}.mp4" poster="${src}_t.webp" autoplay muted loop playsinline controls></video>`:`<img src="${src}.webp" alt="${esc(lbP.t)}">`;
+  $('#lbS').innerHTML=lbP.sp?sprHTML(lbP,lbK,1):v?`<video src="${src}.mp4" poster="${src}_t.webp" autoplay muted loop playsinline controls></video>`:`<img src="${src}.webp" alt="${esc(lbP.t)}">`;
   $('#lbC').textContent=`${lbK+1} / ${lbP.i.length}`}
 function lbOpen(p,k){lbP=p;lbK=k;lbShow();lb.classList.add('open');lb.setAttribute('aria-hidden','false')}
 function lbClose(){if(!lbP)return;lb.classList.remove('open');lb.setAttribute('aria-hidden','true');$('#lbS').querySelector('video')?.pause();lbP=null}
